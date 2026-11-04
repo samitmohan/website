@@ -1,13 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
-import { highlightCode } from "./markdown";
+import { highlightCode, markdownToHtml } from "./markdown";
 
 export type Difficulty = "easy" | "med" | "hard";
 export type Question = { q: string; a: string; difficulty: Difficulty; tags: string[]; code?: string; codeHtml?: string };
 export type Paper = { year: string; title: string; authors: string; why: string; url: string };
 export type Section =
   | { id: string; title: string; type: "qa"; subs: { title: string; qs: Question[] }[] }
-  | { id: string; title: string; type: "info"; html: string }
+  | { id: string; title: string; type: "info"; html: string; md?: string }
   | { id: string; title: string; type: "papers"; papers: Paper[] };
 
 const FILE = path.join(process.cwd(), "content/interviews.json");
@@ -23,6 +23,7 @@ export async function getInterviews(): Promise<Section[]> {
   return Promise.all(
     raw.map(async (s) => {
       const title = s.title.replace(/^\d+\.\s*/, "");
+      if (s.type === "info" && s.md) return { ...s, title, html: await mdSection(s.md) };
       if (s.type !== "qa") return { ...s, title };
       const subs = await Promise.all(
         s.subs.map(async (sub) => ({
@@ -38,6 +39,16 @@ export async function getInterviews(): Promise<Section[]> {
       return { ...s, title, subs };
     }),
   );
+}
+
+/**
+ * An info section written in markdown (content/<file>). The file's own title is dropped and
+ * every heading moves down one level, so its "##" headings nest under the section's h2.
+ */
+async function mdSection(file: string): Promise<string> {
+  const md = fs.readFileSync(path.join(process.cwd(), "content", file), "utf8");
+  const body = md.replace(/^# .*\n/, "").replace(/^(#{2,5}) /gm, "#$1 ");
+  return markdownToHtml(body);
 }
 
 /**

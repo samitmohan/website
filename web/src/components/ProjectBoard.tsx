@@ -2,7 +2,8 @@
 
 import { AnimatePresence, motion, useMotionValue, animate } from "motion/react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type Ref } from "react";
+import { useDialog } from "./useDialog";
 
 export type BoardProject = {
   slug: string;
@@ -35,26 +36,24 @@ const noteSpot = (i: number, j: number) => {
 const NOTE_W = 170;
 const NOTE_H = 96;
 const TILT = [-4, 3, -2, 5, -3];
+// The smallest "fit" zoom: 24px card titles render at 20px, 17px note titles at 14.5px.
+const FIT_MIN = 0.85;
 
 export function ProjectBoard({ projects }: { projects: BoardProject[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const project = projects.find((p) => p.slug === open);
+  const dialog = useDialog<HTMLElement>(Boolean(project), () => setOpen(null));
 
   useEffect(() => {
     document.documentElement.toggleAttribute("data-write-up-open", Boolean(open));
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
-    addEventListener("keydown", onKey);
-    return () => {
-      removeEventListener("keydown", onKey);
-      document.documentElement.removeAttribute("data-write-up-open");
-    };
+    return () => document.documentElement.removeAttribute("data-write-up-open");
   }, [open]);
 
   return (
     <>
       <Board projects={projects} onOpen={setOpen} />
       <List projects={projects} onOpen={setOpen} />
-      <AnimatePresence>{project && <WriteUp p={project} onClose={() => setOpen(null)} />}</AnimatePresence>
+      <AnimatePresence>{project && <WriteUp p={project} onClose={() => setOpen(null)} dialogRef={dialog} />}</AnimatePresence>
     </>
   );
 }
@@ -72,11 +71,13 @@ function Board({ projects, onOpen }: { projects: BoardProject[]; onOpen: (s: str
     const f = frame.current;
     if (!f) return;
     const H = 70 + Math.ceil(projects.length / COLS) * ROW_H + 60;
-    const s = Math.min(f.clientWidth / W, f.clientHeight / H) * 0.96;
+    // Never below FIT_MIN, so card titles stay readable; a board that then
+    // overflows the frame shows its top-left corner and pans for the rest.
+    const s = Math.max(FIT_MIN, Math.min(f.clientWidth / W, f.clientHeight / H) * 0.96);
     setZoom(s);
     animate(scale, s, { type: "spring", bounce: 0, duration: 0.6 });
-    animate(x, (f.clientWidth - W * s) / 2, { type: "spring", bounce: 0, duration: 0.6 });
-    animate(y, (f.clientHeight - H * s) / 2, { type: "spring", bounce: 0, duration: 0.6 });
+    animate(x, Math.max(0, (f.clientWidth - W * s) / 2), { type: "spring", bounce: 0, duration: 0.6 });
+    animate(y, Math.max(0, (f.clientHeight - H * s) / 2), { type: "spring", bounce: 0, duration: 0.6 });
   };
   useEffect(fit, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -152,7 +153,7 @@ function Board({ projects, onOpen }: { projects: BoardProject[]; onOpen: (s: str
   return (
     <div
       ref={frame}
-      className="relative hidden h-[min(72vh,680px)] cursor-grab touch-none overflow-hidden rounded-[28px] bg-surface select-none active:cursor-grabbing md:block"
+      className="relative hidden h-[min(72vh,680px)] cursor-grab touch-none overflow-hidden rounded-[var(--radius)] bg-surface select-none active:cursor-grabbing lg:block"
       style={{ backgroundImage: "radial-gradient(var(--hairline) 1px, transparent 1px)", backgroundSize: "22px 22px" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -181,8 +182,10 @@ function Board({ projects, onOpen }: { projects: BoardProject[]; onOpen: (s: str
         {projects.map((p, i) => {
           const s = spot(i);
           return (
+            <Fragment key={p.slug}>
+            {/* Buttons cannot hold headings; this one lets heading navigation find each project. */}
+            <h2 className="sr-only">{p.name}</h2>
             <motion.button
-              key={p.slug}
               type="button"
               layoutId={`card-${p.slug}`}
               onClick={() => !dragged.current && onOpen(p.slug)}
@@ -194,10 +197,11 @@ function Board({ projects, onOpen }: { projects: BoardProject[]; onOpen: (s: str
               <Pin />
               <CardArt p={p} />
               <div className="mt-3 flex items-baseline justify-between gap-2 px-1">
-                <span className="font-serif text-[24px] leading-none text-ink italic">{p.name}</span>
+                <span className="font-serif text-[24px] leading-none text-ink">{p.name}</span>
                 <span className="meta">{p.stack}</span>
               </div>
             </motion.button>
+            </Fragment>
           );
         })}
 
@@ -213,7 +217,7 @@ function Board({ projects, onOpen }: { projects: BoardProject[]; onOpen: (s: str
                 style={{ left: n.x, top: n.y, width: NOTE_W, minHeight: NOTE_H, rotate: `${TILT[(i + j) % TILT.length]}deg` }}
               >
                 <span className="absolute -top-1.5 left-1/2 size-3 -translate-x-1/2 rounded-full bg-accent shadow" />
-                <span className="font-serif text-[17px] leading-tight italic">{post.title}</span>
+                <span className="font-serif text-[17px] leading-tight">{post.title}</span>
                 <span className="mt-2 font-mono text-[12px] opacity-70">read the post →</span>
               </Link>
             );
@@ -222,9 +226,9 @@ function Board({ projects, onOpen }: { projects: BoardProject[]; onOpen: (s: str
       </motion.div>
 
       <div className="absolute right-4 bottom-4 flex gap-1.5">
-        <button type="button" className="pill bg-bg" onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom out">−</button>
-        <button type="button" className="pill bg-bg" onClick={fit}>fit</button>
-        <button type="button" className="pill bg-bg" onClick={() => zoomBy(1.25)} aria-label="Zoom in">+</button>
+        <button type="button" className="pill !bg-[color-mix(in_srgb,var(--accent)_14%,var(--bg))] hover:!bg-[color-mix(in_srgb,var(--accent)_24%,var(--bg))]" onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom out">−</button>
+        <button type="button" className="pill !bg-[color-mix(in_srgb,var(--accent)_14%,var(--bg))] hover:!bg-[color-mix(in_srgb,var(--accent)_24%,var(--bg))]" onClick={fit}>fit</button>
+        <button type="button" className="pill !bg-[color-mix(in_srgb,var(--accent)_14%,var(--bg))] hover:!bg-[color-mix(in_srgb,var(--accent)_24%,var(--bg))]" onClick={() => zoomBy(1.25)} aria-label="Zoom in">+</button>
       </div>
       <p className="meta pointer-events-none absolute bottom-5 left-5">drag to look around</p>
     </div>
@@ -233,10 +237,11 @@ function Board({ projects, onOpen }: { projects: BoardProject[]; onOpen: (s: str
 
 function List({ projects, onOpen }: { projects: BoardProject[]; onOpen: (s: string) => void }) {
   return (
-    <div className="flex flex-col gap-6 md:hidden">
+    <div className="grid gap-6 sm:grid-cols-2 lg:hidden">
       {projects.map((p, i) => (
+        <Fragment key={p.slug}>
+        <h2 className="sr-only">{p.name}</h2>
         <motion.button
-          key={p.slug}
           type="button"
           layoutId={`card-m-${p.slug}`}
           onClick={() => onOpen(p.slug)}
@@ -246,19 +251,20 @@ function List({ projects, onOpen }: { projects: BoardProject[]; onOpen: (s: stri
           <Pin />
           <CardArt p={p} />
           <div className="mt-3 flex items-baseline justify-between gap-2 px-1">
-            <span className="font-serif text-[24px] leading-none text-ink italic">{p.name}</span>
+            <span className="font-serif text-[24px] leading-none text-ink">{p.name}</span>
             <span className="meta">{p.stack}</span>
           </div>
         </motion.button>
+        </Fragment>
       ))}
     </div>
   );
 }
 
-function WriteUp({ p, onClose }: { p: BoardProject; onClose: () => void }) {
+function WriteUp({ p, onClose, dialogRef }: { p: BoardProject; onClose: () => void; dialogRef: Ref<HTMLElement> }) {
   return (
     <motion.div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/30 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/30 p-0 sm:items-center sm:p-6"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -266,33 +272,34 @@ function WriteUp({ p, onClose }: { p: BoardProject; onClose: () => void }) {
       data-scroll-contain
     >
       <motion.article
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={p.name}
-        className="max-h-[92dvh] w-full max-w-[620px] overflow-y-auto rounded-t-[28px] bg-bg p-6 shadow-2xl sm:rounded-[28px] sm:p-8"
-        initial={{ y: 40, opacity: 0, filter: "blur(10px)" }}
-        animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-        exit={{ y: 30, opacity: 0, filter: "blur(10px)" }}
+        className="max-h-[92dvh] w-full max-w-[620px] overflow-y-auto rounded-t-[var(--radius)] border border-hairline bg-bg p-6 sm:rounded-[var(--radius)] sm:p-8"
+        initial={{ y: 40, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 30, opacity: 0 }}
         transition={{ type: "spring", bounce: 0, duration: 0.5 }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="meta">{p.stack}</p>
-            <h2 className="mt-1 font-serif text-[40px] leading-none font-normal italic">{p.name}</h2>
+            <h2 className="mt-1 font-serif text-[40px] leading-none font-normal">{p.name}</h2>
           </div>
-          <button type="button" className="pill" onClick={onClose} autoFocus>
+          <button type="button" className="pill" onClick={onClose} data-autofocus>
             close
           </button>
         </div>
-        <div className="mt-6 overflow-hidden rounded-2xl bg-surface p-4">
+        <div className="mt-6 overflow-hidden rounded-[var(--radius)] bg-surface p-4">
           <CardArt p={p} />
         </div>
         <p className="mt-6 text-[16px] leading-relaxed text-ink">{p.what}</p>
         <p className="mt-3 text-[15px] leading-relaxed">{p.how}</p>
         {p.numbers.length > 0 && (
           <>
-            <h3 className="meta mt-6">by the numbers</h3>
+            <h3 className="meta mt-6">numbers</h3>
             <ul className="mt-2">
               {p.numbers.map((n) => (
                 <li key={n} className="border-b border-hairline py-2 font-mono text-[12px] text-ink">
@@ -336,7 +343,7 @@ function CardArt({ p }: { p: BoardProject }) {
   }
   return (
     <div className="flex aspect-[16/10] flex-col items-center justify-center gap-3 overflow-hidden bg-surface p-4 text-center">
-      <span className="font-serif text-[34px] leading-none text-ink italic">{p.name}</span>
+      <span className="font-serif text-[34px] leading-none text-ink">{p.name}</span>
       <span className="meta line-clamp-2 max-w-[26ch]">{p.blurb}</span>
     </div>
   );

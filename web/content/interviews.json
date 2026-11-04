@@ -1,5 +1,18 @@
 [
   {
+    "id": "study-plan",
+    "title": "Study Plan",
+    "type": "info",
+    "md": "study-plan.md",
+    "html": ""
+  },
+  {
+    "id": "minitorch-plan",
+    "title": "minitorch Plan",
+    "type": "info",
+    "html": "<p>The project that runs through the study plan: an LLM stack from scratch on Apple silicon, from a BPE tokenizer and autograd, through Metal kernels and Qwen3 weights, to a paged-KV inference server that a RAG app and an agent call. Six milestones, one per study phase, each ending on a measured number.</p><p><a href=\"/study/minitorch-plan\">Open the interactive plan</a> (milestones, growing architecture diagrams, checklists, blog list).</p>"
+  },
+  {
     "id": "s1",
     "title": "1. Math Foundations",
     "type": "qa",

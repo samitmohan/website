@@ -14,26 +14,48 @@ function setAccent(id: string) {
   window.dispatchEvent(new CustomEvent("themechange"));
 }
 
-const R = 76; // arc radius in px, from the knob's centre on the left edge
 const ITEM = 28;
-// The five colours plus the light switch, spread over a half-wheel from -75deg to 75deg.
+// Phones: the five colours plus the light switch spread over the quarter-wheel
+// above and right of a knob in the bottom-left corner.
 const SLOTS = THEMES.length + 1;
+const CORNER = { r: 108, from: -90, span: 90 };
 const at = (i: number) => {
-  const a = ((-75 + (150 * i) / (SLOTS - 1)) * Math.PI) / 180;
-  return { x: Math.cos(a) * R - ITEM / 2, y: Math.sin(a) * R - ITEM / 2 };
+  const a = ((CORNER.from + (CORNER.span * i) / (SLOTS - 1)) * Math.PI) / 180;
+  return { x: Math.cos(a) * CORNER.r - ITEM / 2, y: Math.sin(a) * CORNER.r - ITEM / 2 };
 };
 
+/** A crayon drawn through the #wax-soft filter (layout.tsx): paper-wrapped body, cone tip pointing right. */
+function Crayon({ color }: { color: string }) {
+  // A faint ink edge keeps the black crayon visible on dark paper.
+  const edge = { stroke: "color-mix(in srgb, var(--ink) 40%, transparent)", strokeWidth: 0.75 };
+  return (
+    <svg viewBox="0 0 72 20" className="h-5 w-[72px] overflow-visible" aria-hidden>
+      <g filter="url(#wax-soft)">
+        <rect x="0" y="2" width="52" height="16" rx="2.5" fill={color} style={edge} />
+        <path d="M52 3.5 L58 3.5 L69 8.6 Q71.4 10 69 11.4 L58 16.5 L52 16.5 Z" fill={color} style={edge} />
+      </g>
+      {/* the paper wrapper: a darker band with a zigzag edge at each end, two stripes across it */}
+      <path d="M14 2 L44 2 L46 5 L44 8 L46 11 L44 14 L46 18 L14 18 L12 15 L14 12 L12 9 L14 6 Z" fill="rgba(0,0,0,.16)" />
+      <path d="M18 6.5h22M18 13.5h22" stroke="rgba(255,255,255,.45)" strokeWidth="1.2" strokeLinecap="round" />
+      {/* shade on the underside of the cone */}
+      <path d="M52 10 L70.6 10 Q70.2 11 69 11.4 L58 16.5 L52 16.5 Z" fill="rgba(0,0,0,.18)" />
+    </svg>
+  );
+}
+
 /**
- * The site's colour and light switches as a half-wheel on the left edge. At
- * rest only a knob with the current colour peeks out; hover, focus or tap fans
- * the swatches out around it. Until a visitor flips light and dark once, a
- * note beside the knob says double-click does it.
+ * The site's colour and light switches. On wide screens a box of crayons pokes
+ * out of the left edge, the chosen one pulled furthest out, with the light
+ * switch under them. Narrower screens have no gutter for that, so a knob in the
+ * bottom-left corner fans the same switches out on tap.
  */
 export function ThemeRail() {
   const [accent, setState] = useState<string>(THEMES[0].id);
   const [open, setOpen] = useState(false);
-  const [hint, setHint] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [dark, setDark] = useState(false);
+  const corner = useRef<HTMLDivElement>(null);
+  const sticks = useRef<HTMLDivElement>(null);
+  const fanGroup = useRef<HTMLDivElement>(null);
   // The light switch's reveal briefly covers the page with a snapshot; the browser reports that as the
   // pointer leaving the wheel. Ignore leave and blur until the reveal ends.
   const flipping = useRef(false);
@@ -42,17 +64,11 @@ export function ThemeRail() {
     // A theme saved under an older palette falls back to the default.
     const saved = document.documentElement.dataset.accent;
     setState(saved && THEME_IDS.includes(saved) ? saved : THEMES[0].id);
-    try {
-      setHint(!localStorage.getItem("theme") && !localStorage.getItem("theme-hint"));
-    } catch {}
-    const away = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    // Only a light/dark flip carries a detail; colour changes do not retire the note.
+    const away = (e: PointerEvent) => !corner.current?.contains(e.target as Node) && setOpen(false);
+    setDark(getComputedStyle(document.documentElement).colorScheme === "dark");
+    // Only a light/dark flip carries a detail.
     const flipped = (e: Event) => {
-      if (!(e as CustomEvent).detail) return;
-      setHint(false);
-      try {
-        localStorage.setItem("theme-hint", "seen");
-      } catch {}
+      if ((e as CustomEvent).detail) setDark((e as CustomEvent).detail === "dark");
     };
     addEventListener("pointerdown", away);
     addEventListener("themechange", flipped);
@@ -69,94 +85,132 @@ export function ThemeRail() {
     transitionDelay: open ? `${i * 35}ms` : "0ms",
   });
   const fan = "absolute top-0 left-0 transition-[transform,opacity] duration-500 ease-[cubic-bezier(.16,1,.3,1)]";
+  const choose = (id: string) => {
+    setAccent(id);
+    setState(id);
+  };
+  // Radio group keys: an arrow moves to the next or previous colour and selects it.
+  const onArrow = (group: React.RefObject<HTMLDivElement | null>) => (e: React.KeyboardEvent) => {
+    const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (d === undefined) return;
+    e.preventDefault();
+    const k = (THEMES.findIndex((t) => t.id === accent) + d + THEMES.length) % THEMES.length;
+    choose(THEMES[k].id);
+    group.current?.querySelectorAll<HTMLButtonElement>("[role=radio]")[k]?.focus();
+  };
+  const flip = (e: React.MouseEvent) => {
+    flipping.current = true;
+    Promise.resolve(toggleTheme(e.clientX, e.clientY)).finally(() => (flipping.current = false));
+  };
+  const moon = (
+    <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
+      <path d="M8 1.5a6.5 6.5 0 1 0 0 13z" fill="currentColor" />
+      <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
+  // The colour's name slides out beside it on hover or keyboard focus.
+  const label = (text: string) => (
+    <span className="pointer-events-none absolute top-1/2 left-full ml-2 -translate-x-1 -translate-y-1/2 rounded-full bg-ink px-2.5 py-1 font-mono text-[11px] whitespace-nowrap text-bg opacity-0 transition-[opacity,translate] duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
+      {text}
+    </span>
+  );
 
   return (
-    <div
-      ref={ref}
-      data-no-theme
-      className="fixed top-1/2 left-0 z-40 size-0"
-      onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
-      onPointerLeave={(e) => e.pointerType === "mouse" && !flipping.current && setOpen(false)}
-      onFocus={() => setOpen(true)}
-      onBlur={(e) => !flipping.current && !e.currentTarget.contains(e.relatedTarget as Node) && setOpen(false)}
-    >
-      {/* the disc the wheel sits on; it also keeps the hover alive between swatches */}
-      <div
-        className={`absolute rounded-full bg-surface shadow-[var(--shadow-card)] transition-[transform,opacity] duration-500 ease-[cubic-bezier(.16,1,.3,1)] ${open ? "" : "pointer-events-none"}`}
-        style={{ width: 2 * (R + 26), height: 2 * (R + 26), left: -(R + 26), top: -(R + 26), transform: `scale(${open ? 1 : 0.2})`, opacity: open ? 1 : 0 }}
-      />
-
-      <div role="radiogroup" aria-label="Site colour">
-        {THEMES.map((t, i) => (
-          <button
-            key={t.id}
-            type="button"
-            role="radio"
-            aria-checked={accent === t.id}
-            aria-label={`site colour: ${t.label}`}
-            tabIndex={open || accent === t.id ? 0 : -1}
-            onClick={() => {
-              setAccent(t.id);
-              setState(t.id);
-            }}
-            className={`group grid size-7 place-items-center rounded-full ${fan} ${open ? "" : "pointer-events-none"}`}
-            style={item(i)}
-          >
-            <span
-              className="size-4 rounded-full transition-transform group-hover:scale-125"
-              style={{
-                background: t.swatch,
-                // A ring in the text colour keeps the black swatch visible on a dark disc.
-                boxShadow: accent === t.id ? "0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink)" : "0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent)",
-              }}
-            />
-            {/* The colour's name slides out beside it on hover or keyboard focus. */}
-            <span className="pointer-events-none absolute top-1/2 left-full ml-2 -translate-x-1 -translate-y-1/2 rounded-full bg-ink px-2.5 py-1 font-mono text-[11px] whitespace-nowrap text-bg opacity-0 transition-[opacity,translate] duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
-              {t.label}
-            </span>
-          </button>
-        ))}
+    <aside aria-label="Theme" data-no-theme>
+      {/* xl and up: the crayon box on the left edge. Narrower screens, wide pages included, lack the ~70px gutter. */}
+      <div className="fixed top-1/2 left-0 z-40 hidden -translate-y-1/2 flex-col items-start gap-1.5 xl:flex">
+        <div ref={sticks} role="radiogroup" aria-label="Site colour" onKeyDown={onArrow(sticks)} className="flex flex-col gap-1.5">
+          {THEMES.map((t) => {
+            const on = accent === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                aria-label={`site colour: ${t.label}`}
+                tabIndex={on ? 0 : -1}
+                onClick={() => choose(t.id)}
+                className={`group relative block py-0.5 transition-transform duration-300 ease-[cubic-bezier(.16,1,.3,1)] ${
+                  on ? "-translate-x-[2px]" : "-translate-x-[22px] hover:-translate-x-[10px] focus-visible:-translate-x-[10px]"
+                }`}
+              >
+                <Crayon color={t.swatch} />
+                {label(t.label)}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          onClick={flip}
+          aria-label="switch light and dark"
+          aria-pressed={dark}
+          title="lights (or double-click anywhere)"
+          className="group relative mt-1 ml-2 grid size-7 place-items-center rounded-full bg-surface text-ink hover:bg-surface-2"
+        >
+          {moon}
+          {label(dark ? "lights on" : "lights off")}
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={(e) => {
-          flipping.current = true;
-          Promise.resolve(toggleTheme(e.clientX, e.clientY)).finally(() => (flipping.current = false));
-        }}
-        aria-label="switch light and dark"
-        title="lights (or double-click anywhere)"
-        tabIndex={open ? 0 : -1}
-        className={`grid size-7 place-items-center rounded-full text-ink hover:bg-surface-2 ${fan} ${open ? "" : "pointer-events-none"}`}
-        style={item(THEMES.length)}
-      >
-        <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
-          <path d="M8 1.5a6.5 6.5 0 1 0 0 13z" fill="currentColor" />
-          <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
-        </svg>
-      </button>
 
-      {/* the knob that peeks out at rest */}
-      <button
-        type="button"
-        aria-label="colour and light switches"
-        aria-expanded={open}
-        // A mouse has already opened the wheel by hovering, so its click only keeps it open; a tap toggles.
-        onClick={(e) => setOpen((o) => ((e.nativeEvent as PointerEvent).pointerType === "mouse" ? true : !o))}
-        className="absolute top-0 left-0 grid h-14 w-7 -translate-y-1/2 place-items-center rounded-r-full bg-surface shadow-[var(--shadow-card)]"
+      {/* below xl: a knob in the corner that fans the switches out */}
+      <div
+        ref={corner}
+        className="fixed bottom-6 left-6 z-40 size-0 xl:hidden"
+        onBlur={(e) => !flipping.current && !e.currentTarget.contains(e.relatedTarget as Node) && setOpen(false)}
       >
-        <span className="-ml-1 size-3 rounded-full" style={{ background: current.swatch, boxShadow: "inset 0 0 0 1px var(--hairline)" }} />
-      </button>
-
-      {/* Mouse and trackpad only: double-tap on phones is not a dependable gesture. */}
-      <p
-        aria-hidden
-        className={`theme-hint pointer-events-none absolute top-9 left-10 hidden w-40 -rotate-3 font-serif text-[15px] leading-tight text-muted italic transition-opacity duration-300 lg:block [@media(pointer:coarse)]:!hidden ${hint && !open ? "opacity-100" : "opacity-0"}`}
-      >
-        <svg viewBox="0 0 40 24" className="mb-1 -ml-4 h-5 w-9 text-muted" aria-hidden>
-          <path d="M38 22C26 22 12 18 4 4M4 4l1 7M4 4l7 2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        </svg>
-        double-click anywhere to flip black and white
-      </p>
-    </div>
+        {/* the disc the wheel sits on */}
+        <div
+          className={`absolute rounded-full bg-surface shadow-[var(--shadow-card)] transition-[transform,opacity] duration-500 ease-[cubic-bezier(.16,1,.3,1)] ${open ? "" : "pointer-events-none"}`}
+          style={{ width: 2 * (CORNER.r + 26), height: 2 * (CORNER.r + 26), left: -(CORNER.r + 26), top: -(CORNER.r + 26), transform: `scale(${open ? 1 : 0.2})`, opacity: open ? 1 : 0 }}
+        />
+        <button
+          type="button"
+          aria-label="colour and light switches"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          // First in tab order, ahead of the swatches it fans out; z-10 keeps it above them.
+          className="absolute top-0 left-0 z-10 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-surface shadow-[var(--shadow-card)]"
+        >
+          <span className="size-3 rounded-full" style={{ background: current.swatch, boxShadow: "inset 0 0 0 1px var(--hairline)" }} />
+        </button>
+        <div ref={fanGroup} role="radiogroup" aria-label="Site colour" onKeyDown={onArrow(fanGroup)}>
+          {THEMES.map((t, i) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={accent === t.id}
+              aria-label={`site colour: ${t.label}`}
+              tabIndex={open && accent === t.id ? 0 : -1}
+              onClick={() => choose(t.id)}
+              className={`group grid size-7 place-items-center rounded-full ${fan} ${open ? "" : "pointer-events-none"}`}
+              style={item(i)}
+            >
+              <span
+                className="size-4 rounded-full"
+                style={{
+                  background: t.swatch,
+                  // A ring in the text colour keeps the black swatch visible on a dark disc.
+                  boxShadow: accent === t.id ? "0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink)" : "0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent)",
+                }}
+              />
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={flip}
+          aria-label="switch light and dark"
+          aria-pressed={dark}
+          tabIndex={open ? 0 : -1}
+          className={`grid size-7 place-items-center rounded-full text-ink ${fan} ${open ? "" : "pointer-events-none"}`}
+          style={item(THEMES.length)}
+        >
+          {moon}
+        </button>
+      </div>
+    </aside>
   );
 }

@@ -52,15 +52,19 @@ const ATTN = SENT.map((_, q) => {
   return raw.map((r) => r / z);
 });
 
+// One token cell. 36px with slightly tight 11px mono keeps "jumped" and "over" 4px apart.
+const PITCH = 36;
+const ROW = SENT.length * PITCH;
+
 /** Hover a token to see what it attends to; causal, so only to the left. */
 export function AttentionToy() {
   const [q, setQ] = useState(SENT.length - 1);
   return (
-    <div className="w-[240px]">
-      <svg viewBox="0 0 240 70" className="w-full overflow-visible">
+    <div style={{ width: ROW }}>
+      <svg viewBox={`0 0 ${ROW} 70`} className="w-full overflow-visible">
         {ATTN[q].map((w, k) => {
           if (w === 0) return null;
-          const x1 = 17 + q * 34, x2 = 17 + k * 34, h = 10 + Math.abs(x1 - x2) * 0.45;
+          const x1 = PITCH / 2 + q * PITCH, x2 = PITCH / 2 + k * PITCH, h = 10 + Math.abs(x1 - x2) * 0.45;
           return (
             <path
               key={k}
@@ -81,7 +85,8 @@ export function AttentionToy() {
             type="button"
             onPointerEnter={() => setQ(i)}
             onFocus={() => setQ(i)}
-            className={`w-[34px] rounded py-1 text-center font-mono text-[11px] transition-colors ${i === q ? "bg-ink text-bg" : "text-ink hover:bg-surface-2"}`}
+            style={{ width: PITCH }}
+            className={`rounded py-1 text-center font-mono text-[11px] tracking-[-0.04em] transition-colors ${i === q ? "bg-ink text-bg" : "text-ink hover:bg-surface-2"}`}
           >
             {w}
           </button>

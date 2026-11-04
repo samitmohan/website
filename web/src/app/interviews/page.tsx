@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { InterviewFilter } from "@/components/InterviewFilter";
 import { Page } from "@/components/Page";
-import { Reveal } from "@/components/Reveal";
 import { TocRail } from "@/components/TocRail";
 import { getInterviews, type Question } from "@/lib/interviews";
+import { alternates } from "@/content/site";
 
 // Prep notes for job applications: reachable by link, kept out of search and the nav.
 export const metadata: Metadata = {
   title: "Interviews",
   robots: { index: false, follow: false },
-  alternates: { canonical: "/interviews" },
+  alternates: alternates("/interviews"),
 };
 
 const slug = (s: string) =>
@@ -20,6 +20,13 @@ const slug = (s: string) =>
     .replace(/^-|-$/g, "")
     .slice(0, 64);
 
+// Task-list checkboxes come out of markdown with no label; name each from its item's text.
+const labelTasks = (html: string) =>
+  html.replace(/<li class="task-list-item"><input type="checkbox"([^>]*?)\/?>([\s\S]*?)<\/li>/g, (_, attrs: string, body: string) => {
+    const text = body.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().replace(/"/g, "&quot;");
+    return `<li class="task-list-item"><input type="checkbox"${attrs} aria-label="${text}">${body}</li>`;
+  });
+
 export default async function Interviews() {
   const sections = await getInterviews();
   const total = sections.reduce((n, s) => n + (s.type === "qa" ? s.subs.reduce((m, sub) => m + sub.qs.length, 0) : 0), 0);
@@ -28,15 +35,15 @@ export default async function Interviews() {
   return (
     <Page>
       <TocRail toc={toc} />
-      <Reveal slot={0} as="header">
-        <h1 className="text-[22px]">Interviews</h1>
-      </Reveal>
+      <header>
+        <h1 className="page-title">Interviews</h1>
+      </header>
 
-      <Reveal slot={1} className="mt-8">
+      <div className="mt-8">
         <InterviewFilter total={total} />
-      </Reveal>
+      </div>
 
-      <Reveal slot={2} className="mt-6 xl:hidden">
+      <div className="mt-6 xl:hidden">
         <nav aria-label="Sections" className="flex flex-wrap gap-1.5">
           {sections.map((s, i) => (
             <a key={s.id} href={`#${s.id}`} className="pill" data-iv-chip={s.id}>
@@ -44,9 +51,9 @@ export default async function Interviews() {
             </a>
           ))}
         </nav>
-      </Reveal>
+      </div>
 
-      <Reveal slot={3} className="mt-14 space-y-20">
+      <div className="mt-14 space-y-20">
         {sections.map((s, i) => (
           <section key={s.id} id={s.id} data-iv-section className="scroll-mt-24">
             <h2 className="flex items-baseline gap-3 font-serif text-[clamp(30px,5vw,40px)] leading-none font-normal">
@@ -83,10 +90,10 @@ export default async function Interviews() {
               </ol>
             )}
 
-            {s.type === "info" && <div data-iv-sub data-iv-q className="iv-info prose mt-8" dangerouslySetInnerHTML={{ __html: s.html }} />}
+            {s.type === "info" && <div data-iv-sub data-iv-q className="iv-info prose mt-8" dangerouslySetInnerHTML={{ __html: labelTasks(s.html) }} />}
           </section>
         ))}
-      </Reveal>
+      </div>
     </Page>
   );
 }

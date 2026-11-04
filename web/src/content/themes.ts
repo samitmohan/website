@@ -14,3 +14,10 @@ export const THEMES = [
 ] as const;
 
 export const THEME_IDS: readonly string[] = THEMES.map((t) => t.id);
+
+/**
+ * The crayon box: eight fixed pigments for hand-made marks (post-list ticks,
+ * widget card edges). Decoration only, never text. globals.css repeats them
+ * for the .crayon-list rows.
+ */
+export const CRAYONS = ["#d9412b", "#e8a317", "#3f8f3a", "#1d7fc4", "#7a4bc2", "#e2559a", "#b5582f", "#13897f"] as const;

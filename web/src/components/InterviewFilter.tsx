@@ -73,7 +73,7 @@ export function InterviewFilter({ total }: { total: number }) {
       </label>
       <div className="flex flex-wrap items-center gap-1.5">
         {LEVELS.map((l) => (
-          <button key={l} type="button" className="pill aria-pressed:!bg-ink aria-pressed:!text-bg" aria-pressed={level === l} onClick={() => setLevel(l)}>
+          <button key={l} type="button" className="pill" aria-pressed={level === l} onClick={() => setLevel(l)}>
             {l}
           </button>
         ))}

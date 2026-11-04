@@ -3,17 +3,16 @@ import path from "node:path";
 import type { Metadata } from "next";
 import { MemoryCard } from "@/components/MemoryCard";
 import { Page } from "@/components/Page";
-import { Reveal } from "@/components/Reveal";
 import { Deck } from "@/components/Deck";
 import { Top4 } from "@/components/Top4";
-import { THING_PHOTOS } from "@/content/site";
+import { THING_PHOTOS, alternates } from "@/content/site";
 import { getTop4 } from "@/lib/top4";
 import { records, thingsILike } from "@/lib/things";
 
 export const metadata: Metadata = {
   title: "Things",
-  description: "Things Samit likes, a gallery of trips, and his top four of everything.",
-  alternates: { canonical: "/things" },
+  description: "Things I like, a gallery of trips, and my top four books, videos, movies and artists.",
+  alternates: alternates("/things"),
   openGraph: { images: ["/og/things.png"] },
 };
 
@@ -27,13 +26,13 @@ export default function Things() {
   const top4 = getTop4();
   return (
     <Page>
-      <Reveal slot={0} as="header">
-        <h1 className="text-[22px]">Things</h1>
-      </Reveal>
+      <header>
+        <h1 className="page-title">Things</h1>
+      </header>
 
-      <Reveal slot={1} as="section" className="mt-14">
+      <section className="mt-14">
         <Deck things={list} photos={THING_PHOTOS} />
-      </Reveal>
+      </section>
 
       <section id="gallery" className="mt-28">
         <h2 className="text-center font-serif text-[clamp(40px,7vw,64px)] leading-none font-normal">Gallery</h2>

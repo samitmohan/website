@@ -23,6 +23,8 @@ const SHAPE = {
 /** Four picks per category, as covers with their rank, dealt in when the category changes. */
 export function Top4({ data }: { data: Data }) {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("books");
+  // `invisible` does not stop lazy images loading, so a category gets its covers once it is opened.
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set(["books"]));
   return (
     <div>
       <h2 className="text-center font-serif text-[clamp(40px,7vw,64px)] leading-none font-normal">#Top4</h2>
@@ -33,8 +35,11 @@ export function Top4({ data }: { data: Data }) {
             type="button"
             role="tab"
             aria-selected={tab === key}
-            className="pill aria-selected:!bg-ink aria-selected:!text-bg"
-            onClick={() => setTab(key)}
+            className="pill aria-selected:!bg-accent aria-selected:!text-bg"
+            onClick={() => {
+              setTab(key);
+              setSeen((s) => (s.has(key) ? s : new Set(s).add(key)));
+            }}
           >
             {label}
           </button>
@@ -44,14 +49,14 @@ export function Top4({ data }: { data: Data }) {
           always as tall as the tallest category and switching never moves the page below it. */}
       <div className="mt-8 grid">
         {TABS.map(([cat]) => (
-          <Panel key={cat} cat={cat} on={tab === cat} data={data} />
+          <Panel key={cat} cat={cat} on={tab === cat} shown={seen.has(cat)} data={data} />
         ))}
       </div>
     </div>
   );
 }
 
-function Panel({ cat, on, data }: { cat: (typeof TABS)[number][0]; on: boolean; data: Data }) {
+function Panel({ cat, on, shown, data }: { cat: (typeof TABS)[number][0]; on: boolean; shown: boolean; data: Data }) {
   return (
     <ol
       key={on ? `${cat}-on` : cat}
@@ -62,17 +67,17 @@ function Panel({ cat, on, data }: { cat: (typeof TABS)[number][0]; on: boolean; 
       {data[cat].map((p, i) => {
         const body = (
           <>
-            <span className={`relative block overflow-hidden rounded-[14px] bg-surface shadow-[var(--shadow-card)] ${SHAPE[cat].aspect}`}>
-              {p.img && (
+            <span className={`relative block overflow-hidden rounded-[var(--radius)] bg-surface shadow-[var(--shadow-card)] ${SHAPE[cat].aspect}`}>
+              {p.img && shown && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={p.img} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105" />
               )}
-              <span className="absolute top-2 left-2 grid size-7 place-items-center rounded-full bg-black/70 font-serif text-[17px] leading-none text-white backdrop-blur-sm">
+              <span className="absolute top-2 left-2 grid size-7 place-items-center rounded-full bg-black/70 font-serif text-[17px] leading-none text-white">
                 {i + 1}
               </span>
             </span>
             <span className="mt-2 block px-0.5">
-              <span className="line-clamp-2 block font-serif text-[17px] leading-tight text-ink italic transition-colors group-hover:text-accent">{p.title}</span>
+              <span className="line-clamp-2 block font-serif text-[17px] leading-tight text-ink transition-colors group-hover:text-accent">{p.title}</span>
               {p.by && <span className="mt-0.5 block text-[12px]">{p.by}</span>}
             </span>
           </>

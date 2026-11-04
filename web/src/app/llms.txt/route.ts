@@ -15,14 +15,14 @@ export function GET() {
 
   const body = `# Samit Mohan
 
-> AI Scientist at Beltech AI in Bangalore.
+> AI scientist at beltech.ai in Bangalore.
 > I rebuild ML from scratch and write about it.
 
 - Site: ${BASE}
 - About: ${BASE}/about
 - Projects: ${BASE}/projects
 - Blog: ${BASE}/blog (technical), ${BASE}/blog/personal (personal)
-- Things (lab toys, photos, what is on repeat): ${BASE}/things
+- Things (things I like, a gallery of trips, top four books, videos, movies and artists): ${BASE}/things
 - Feed: ${BASE}/blog/rss.xml
 
 ## Posts

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { playBootSound, preloadBootSound } from "@/lib/ps2-sound";
+import { useDialog } from "./useDialog";
 
 export type Trip = { title: string; kb: number; frames: { src: string; thumb: string }[] };
 
@@ -75,6 +76,8 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
   }, [open, trips]);
 
   const trip = open === null ? null : trips[open];
+  // Escape is handled above; the hook traps focus, locks scroll and hands focus back.
+  const viewer = useDialog(trip !== null);
 
   const power = () => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setPhase("dash");
@@ -93,16 +96,17 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
 
   return (
     <>
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[22px] bg-black sm:aspect-[4/3]">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[var(--radius)] bg-black sm:aspect-[4/3]">
         {phase === "off" && (
           <button
             type="button"
             onClick={power}
-            aria-label="Start the memory card"
-            className="absolute inset-0 grid place-items-center bg-[radial-gradient(70%_60%_at_50%_55%,#0b1633_0%,#000_75%)]"
+            aria-label="press circle to start the memory card"
+            className="absolute inset-0 grid place-items-center bg-[#0a1226]"
           >
-            <span className="ps2-text animate-[ps2-blink_1.8s_ease-in-out_infinite] text-[12px] tracking-[.3em] uppercase">
-              press <span className="text-[#ff6b6b]">◯</span> to start
+            {/* Only the glyph blinks; the words stay at full contrast. */}
+            <span className="ps2-text text-[12px] tracking-[.3em] uppercase">
+              press <span className="inline-block animate-[ps2-blink_1.8s_ease-in-out_infinite] text-[#ff6b6b]">◯</span> to start
             </span>
           </button>
         )}
@@ -141,7 +145,6 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
         aria-label="Memory card"
         data-scroll-contain
       >
-        <Haze />
         <div className="relative flex items-start justify-between gap-4">
           <div>
             <p className="ps2-text text-[12px] tracking-[.2em] uppercase sm:text-[13px]">Memory Card (PS2) / 1</p>
@@ -152,7 +155,7 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
               8 MB · free {Math.max(0, CARD_KB - used).toLocaleString("en-US")} KB
             </p>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-[linear-gradient(90deg,#6fa8ff,#b9d6ff)]" style={{ width: `${Math.min(100, (used / CARD_KB) * 100)}%` }} />
+              <div className="h-full rounded-full bg-[#6fa8ff]" style={{ width: `${Math.min(100, (used / CARD_KB) * 100)}%` }} />
             </div>
           </div>
         </div>
@@ -183,7 +186,6 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
               <div className={`ps2-icon relative aspect-square w-[min(130px,34vw)] ${sel === k ? "ps2-icon--on" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={t.frames[0]?.thumb} alt="" className="size-full rounded-[10px] object-cover" />
-                <span className="absolute inset-0 rounded-[10px] bg-[linear-gradient(135deg,rgba(255,255,255,.35),transparent_45%)]" />
               </div>
               {/* the icon's reflection on the floor */}
               <div className="ps2-reflect aspect-[4/1] w-[min(130px,34vw)] overflow-hidden" aria-hidden>
@@ -212,8 +214,7 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
 
       {/* A portal, so no transformed ancestor can trap the fixed viewer inside the panel. */}
       {trip && createPortal(
-        <div className="ps2 fixed inset-0 z-[70] flex animate-[fade-in_.3s_both] flex-col" role="dialog" aria-modal="true" aria-label={trip.title} data-scroll-contain>
-          <Haze />
+        <div ref={viewer} className="ps2 fixed inset-0 z-[70] flex animate-[fade-in_.3s_both] flex-col" role="dialog" aria-modal="true" aria-label={trip.title} data-scroll-contain>
           <div className="relative flex items-center justify-between px-5 pt-5 sm:px-8">
             <p className="ps2-text text-[12px] tracking-[.2em] uppercase sm:text-[13px]">
               {trip.title} · {i + 1} / {trip.frames.length}
@@ -235,7 +236,7 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
                 key={trip.frames[i].src}
                 src={trip.frames[i].src}
                 alt=""
-                className="max-h-full max-w-full animate-[ps2-photo_.5s_cubic-bezier(.16,1,.3,1)_both] rounded-md object-contain shadow-[0_0_60px_rgba(111,168,255,.25)]"
+                className="max-h-full max-w-full animate-[ps2-photo_.3s_ease-out_both] rounded-md object-contain"
               />
             )}
           </div>
@@ -244,7 +245,7 @@ export function MemoryCard({ trips }: { trips: Trip[] }) {
             <button type="button" className="hover:text-white" onClick={() => setI((v) => (v - 1 + trip.frames.length) % trip.frames.length)}>
               <Glyph k="triangle" /> back a photo
             </button>
-            <button type="button" className="hover:text-white" onClick={() => setI((v) => (v + 1) % trip.frames.length)} autoFocus>
+            <button type="button" className="hover:text-white" onClick={() => setI((v) => (v + 1) % trip.frames.length)} data-autofocus>
               <Glyph k="circle" /> next
             </button>
             <button type="button" className="hover:text-white" onClick={() => setOpen(null)}>
@@ -270,12 +271,3 @@ function Glyph({ k }: { k: "circle" | "cross" | "triangle" }) {
   );
 }
 
-/** Slow drifting light in the background, like the browser screen. */
-function Haze() {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-      <div className="ps2-fog ps2-fog--a" />
-      <div className="ps2-fog ps2-fog--b" />
-    </div>
-  );
-}

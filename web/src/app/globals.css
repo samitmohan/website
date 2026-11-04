@@ -11,14 +11,15 @@
   --body: #5c5b57; /* >= 5.5:1 on every light background, cards and theme tints included */
   --prose: #2b2a27; /* post body text: darker than --body for long reading */
   --muted: #696762; /* >= 4.6:1, the AA floor for 12px meta text */
-  --surface: #f2f1ed;
-  --surface-2: #eae8e2;
+  /* Mixed from the paper so cards and widgets pick up each theme's tint. */
+  --surface: color-mix(in srgb, var(--ink) 4%, var(--bg));
+  --surface-2: color-mix(in srgb, var(--ink) 5.5%, var(--bg));
   --hairline: rgba(0, 0, 0, 0.1);
   --accent: #c8102e; /* crimson, the default theme */
   --accent-soft: rgba(200, 16, 46, 0.1);
   --paper: #ffffff;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.08), 0 10px 28px -10px rgba(0, 0, 0, 0.3);
-  --grid-line: rgba(0, 0, 0, 0.055);
+  --shadow-card: 0 0 0 1px var(--hairline);
+  --radius: 6px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
@@ -50,14 +51,11 @@
     --body: #a1a1a1;
     --prose: #d4d4d4;
     --muted: #858585;
-    --surface: #141414;
-    --surface-2: #1c1c1c;
     --hairline: rgba(255, 255, 255, 0.12);
     --accent: #ff4d6d;
     --accent-soft: rgba(255, 77, 109, 0.14);
     --paper: #161616;
-    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 28px -10px rgba(0, 0, 0, 0.8);
-  --grid-line: rgba(255, 255, 255, 0.06);
+    --shadow-card: 0 0 0 1px var(--hairline);
     color-scheme: dark;
   }
 }
@@ -67,14 +65,11 @@
   --body: #a1a1a1;
   --prose: #d4d4d4;
   --muted: #858585;
-  --surface: #141414;
-  --surface-2: #1c1c1c;
   --hairline: rgba(255, 255, 255, 0.12);
   --accent: #ff4d6d;
   --accent-soft: rgba(255, 77, 109, 0.14);
   --paper: #161616;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 28px -10px rgba(0, 0, 0, 0.8);
-  --grid-line: rgba(255, 255, 255, 0.06);
+  --shadow-card: 0 0 0 1px var(--hairline);
   color-scheme: dark;
 }
 
@@ -88,9 +83,10 @@
   --color-hairline: var(--hairline);
   --color-accent: var(--accent);
   --color-paper: var(--paper);
-  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-instrument), Georgia, serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-gloock), Georgia, serif;
+  --font-mono: var(--font-spline-mono), ui-monospace, monospace;
+  --font-reading: var(--font-newsreader), Georgia, serif;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -103,7 +99,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 body {
-  /* Transparent so the guide lines (GridLines, fixed behind content) show; html carries the colour. */
+  /* html carries the colour. */
   background: transparent;
   color: var(--body);
   font-family: var(--font-sans);
@@ -113,12 +109,16 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-h1, h2, h3, h4 {
-  color: var(--ink);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
+/* Layered so utilities win: font-serif headings stay at Gloock's only weight (400). */
+@layer base {
+  h1, h2, h3, h4 {
+    color: var(--ink);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
 }
+.font-serif { font-weight: 400; }
 p { text-wrap: pretty; }
 ::selection { background: var(--accent); color: #fff; }
 :focus-visible {
@@ -172,7 +172,7 @@ p { text-wrap: pretty; }
 .pill:active { transform: scale(0.96); }
 .pill:disabled { opacity: 0.4; pointer-events: none; }
 .pill[aria-current="page"], .pill[aria-pressed="true"] {
-  background: var(--ink);
+  background: var(--accent);
   color: var(--bg);
 }
 
@@ -180,7 +180,7 @@ p { text-wrap: pretty; }
   display: inline-block;
   padding: 0.05em 0.45em;
   border-radius: 8px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
   color: var(--ink);
 }
 
@@ -237,7 +237,8 @@ p { text-wrap: pretty; }
 
 .prose {
   color: var(--prose);
-  font-size: 17px;
+  font-family: var(--font-reading);
+  font-size: 18px;
   line-height: 1.7;
 }
 .prose > * + * { margin-top: 1.15em; }
@@ -262,7 +263,7 @@ p { text-wrap: pretty; }
   font-family: var(--font-mono);
   font-size: 0.86em;
   background: var(--surface);
-  padding: 0.12em 0.38em;
+  padding: 0.08em 0.26em;
   border-radius: 6px;
   color: var(--ink);
 }
@@ -372,22 +373,6 @@ code[data-theme*=" "] { background-color: transparent !important; }
   margin-bottom: 0.3em;
 }
 
-/* Personal posts are mostly photos: each one sharpens into place as it scrolls in.
-   Browsers without scroll-driven animations show them plainly. */
-@supports (animation-timeline: view()) {
-  .prose-reveal :is(img, video) {
-    animation: photo-in linear both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 28%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .prose-reveal :is(img, video) { animation: none !important; }
-}
-@keyframes photo-in {
-  from { opacity: 0.15; filter: blur(14px) saturate(0.6); transform: translateY(28px) scale(0.97); }
-  to { opacity: 1; filter: none; transform: none; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -406,7 +391,7 @@ html[data-write-up-open] nav[aria-label="Main"] {
 nav[aria-label="Main"] { transition: opacity 0.3s; }
 
 /* ------------------------------------------------------------------
-   Colour themes from the left rail. Crimson is the default (no attribute);
+   Colour themes from the left rail. Crimson is the base palette (no attribute);
    each theme tints the paper and swaps the accent, in light and dark. The
    accent shades are the readable versions of the named colours (>= 4.5:1 on
    paper and cards); the rail's swatches show the colours themselves.
@@ -425,23 +410,8 @@ nav[aria-label="Main"] { transition: opacity 0.3s; }
 @media (prefers-color-scheme: dark) { :root[data-accent="blonde"]:not([data-theme="light"]) { --bg: #0b0c07; --accent: #b9e85c; --accent-soft: rgba(185, 232, 92, 0.16); } }
 :root[data-accent="blonde"][data-theme="dark"] { --bg: #0b0c07; --accent: #b9e85c; --accent-soft: rgba(185, 232, 92, 0.16); }
 
-/* Page entrance: every block sharpens from a blur, in slot order. */
-/* backwards, not both: a filling transform animation makes the element the
-   containing block for position:fixed children, which trapped every dialog
-   inside its section. */
-.reveal {
-  animation: reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  animation-delay: calc(var(--slot, 0) * 0.1s);
-}
-@keyframes reveal {
-  from { opacity: 0; filter: blur(20px); transform: scale(1.1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .reveal { animation: reveal-fade 0.3s backwards; }
-  @keyframes reveal-fade { from { opacity: 0; } }
-}
 @keyframes fade-in { from { opacity: 0; } }
-@keyframes sheet-in { from { opacity: 0; transform: translateY(40px); filter: blur(10px); } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(16px); } }
 
 /* Reading progress on long posts: a hairline that fills with the page's scroll. */
 .read-progress {
@@ -494,23 +464,12 @@ nav[aria-label="Main"] { transition: opacity 0.3s; }
 
 /* Gallery: the PS2 memory card browser. Fixed colours: it is a screen, not the page. */
 .ps2 {
-  background: radial-gradient(120% 90% at 50% 0%, #1b2f5c 0%, #0a1226 55%, #04060d 100%);
+  background: #0a1226;
   color: #dbe8ff;
   font-family: var(--font-sans);
 }
-.ps2-text { color: #e8f0ff; text-shadow: 0 0 10px rgba(140, 180, 255, 0.55); }
+.ps2-text { color: #e8f0ff; }
 .ps2-dim { color: #9fb4dc; }
-.ps2-fog {
-  position: absolute;
-  width: 70%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  filter: blur(60px);
-  opacity: 0.35;
-}
-.ps2-fog--a { left: -10%; top: 10%; background: #2b5fd9; animation: ps2-drift 18s ease-in-out infinite alternate; }
-.ps2-fog--b { right: -15%; bottom: -20%; background: #7a3fd1; opacity: 0.25; animation: ps2-drift 24s ease-in-out infinite alternate-reverse; }
-@keyframes ps2-drift { to { transform: translate(18%, -12%) scale(1.15); } }
 .ps2-icon {
   transform: perspective(500px) rotateY(-18deg);
   transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s;
@@ -519,7 +478,6 @@ nav[aria-label="Main"] { transition: opacity 0.3s; }
 .ps2-icon--on {
   filter: none;
   animation: ps2-spin 4s ease-in-out infinite;
-  box-shadow: 0 0 34px rgba(140, 180, 255, 0.45);
   border-radius: 10px;
 }
 @keyframes ps2-spin {
@@ -533,18 +491,16 @@ nav[aria-label="Main"] { transition: opacity 0.3s; }
   transform: perspective(500px) rotateY(-18deg);
 }
 @keyframes ps2-load { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
-@keyframes ps2-photo { from { opacity: 0; transform: scale(0.96); filter: blur(6px); } }
-.ps2-boot { background: radial-gradient(90% 80% at 50% 70%, #10275a 0%, #050b1c 55%, #010205 100%); }
+@keyframes ps2-photo { from { opacity: 0; } }
+.ps2-boot { background: #050b1c; }
 @keyframes ps2-blink { 50% { opacity: 0.25; } }
 @keyframes ps2-flash { from { opacity: 0.9; } to { opacity: 0; } }
-@keyframes ps2-on { from { opacity: 0; transform: scale(1.03); filter: brightness(1.6) blur(8px); } }
+@keyframes ps2-on { from { opacity: 0; } }
 @keyframes top4-in { from { opacity: 0; transform: translateY(26px) rotate(-6deg) scale(.94); } }
 
 /* Post sliders: a 24px touch target, the browser default is 16px. */
 .prose input[type="range"] { min-height: 24px; }
 
-/* The theme hint sits where a long contents rail runs; the rail wins where it shows (xl). Unlayered, so it beats lg:block. */
-@media (min-width: 80rem) { body:has(aside[aria-label="Contents"]) .theme-hint { display: none; } }
 
 /* ------------------------------------------------------------------
    Interviews page
@@ -553,7 +509,14 @@ nav[aria-label="Main"] { transition: opacity 0.3s; }
   display: inline-block; width: 2.5rem; padding: 2px 0; border-radius: 999px; text-align: center;
   font-family: var(--font-mono); font-size: 10.5px; line-height: 1.4; background: var(--surface); color: var(--muted);
 }
-.iv-hard { background: var(--accent-soft); color: var(--accent); }
+/* Difficulty in crayons: fern, marigold, tomato, each on a tint of itself. */
+.iv-easy { --lvl: #3f8f3a; color: #2f6e2b; }
+.iv-med { --lvl: #e8a317; color: #8a5f00; }
+.iv-hard { --lvl: #d9412b; color: #b3321f; }
+.iv-easy, .iv-med, .iv-hard { background: color-mix(in srgb, var(--lvl) 14%, var(--bg)); }
+:root[data-theme="dark"] .iv-easy { color: #8fd18a; }
+:root[data-theme="dark"] .iv-med { color: #f0c050; }
+:root[data-theme="dark"] .iv-hard { color: #ff7a66; }
 /* Labels inside answers (e.g. which job a resume question is about). */
 .iv-tag { display: inline-block; margin-bottom: 8px; padding: 2px 9px; border-radius: 999px; background: var(--surface); color: var(--muted); font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; }
 .iv-answer > div > * + * { margin-top: 0.9em; }
@@ -572,4 +535,58 @@ nav[aria-label="Main"] { transition: opacity 0.3s; }
 .iv-info .icard ul { margin: 0; padding-left: 1.1em; }
 .iv-info .icard li + li { margin-top: 0.3em; }
 .iv-info .badge { font-family: var(--font-mono); font-size: 10px; font-weight: 400; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
-.iv-info .badge.bf { background: var(--accent-soft); color: var(--accent); }
+.iv-info .badge.bf { background: color-mix(in srgb, var(--accent) 8%, var(--bg)); color: var(--accent); }
+
+/* ------------------------------------------------------------------
+   Crayon box. Section heads take the theme accent; each list row gets
+   its own crayon mark (post lists only, .crayon-list), cycling through eight pigments. The marks are
+   decoration only, so they need no contrast floor. #wax lives in layout.tsx.
+   ------------------------------------------------------------------ */
+main h2:not(.prose *, .sr-only) { color: var(--accent); }
+/* Vader's accent is ink, which would leave the heads uncoloured: borrow the tomato crayon. */
+:root[data-accent="vader"] main h2:not(.prose *, .sr-only) { color: #b3321f; }
+:root[data-accent="vader"][data-theme="dark"] main h2:not(.prose *, .sr-only) { color: #ff7a66; }
+@media (prefers-color-scheme: dark) { :root[data-accent="vader"]:not([data-theme="light"]) main h2:not(.prose *, .sr-only) { color: #ff7a66; } }
+
+/* Page and post titles: Gloock with one wax stroke underneath in the accent. */
+.page-title {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0;
+}
+.page-title::after {
+  content: "";
+  display: block;
+  width: min(40%, 160px);
+  height: 5px;
+  margin-top: 12px;
+  border-radius: 3px;
+  background: var(--accent);
+  filter: url(#wax);
+  transform: rotate(-1deg);
+}
+.crayon-list > li > a { position: relative; }
+.crayon-list > li > a::before {
+  content: "";
+  position: absolute;
+  left: -26px;
+  top: 50%;
+  width: 16px;
+  height: 7px;
+  border-radius: 3px;
+  background: var(--row);
+  filter: url(#wax);
+  transform: translateY(-50%) rotate(-8deg);
+}
+.crayon-list > li:nth-child(8n + 1) > a { --row: #d9412b; } /* tomato */
+.crayon-list > li:nth-child(8n + 2) > a { --row: #e8a317; } /* marigold */
+.crayon-list > li:nth-child(8n + 3) > a { --row: #3f8f3a; } /* fern */
+.crayon-list > li:nth-child(8n + 4) > a { --row: #1d7fc4; } /* cerulean */
+.crayon-list > li:nth-child(8n + 5) > a { --row: #7a4bc2; } /* violet */
+.crayon-list > li:nth-child(8n + 6) > a { --row: #e2559a; } /* bubblegum */
+.crayon-list > li:nth-child(8n + 7) > a { --row: #b5582f; } /* burnt sienna */
+.crayon-list > li:nth-child(8n + 8) > a { --row: #13897f; } /* teal */
+/* The mark hangs 26px left of the 620px column; below ~700px the gutter is too narrow. */
+@media (max-width: 699px) { .crayon-list > li > a::before { content: none; } }

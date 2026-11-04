@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ART, DRAWN } from "./things-art";
+import { useDialog } from "./useDialog";
 
 type Card = { text: string; art?: keyof typeof ART; img?: string };
 
@@ -48,6 +49,8 @@ export function Deck({ things, photos = {} }: { things: string[]; photos?: Recor
   const still = useRef(false);
 
   const cards = hand.map((i) => deck[i]);
+  // Escape is handled below; the hook traps focus, locks scroll and hands focus back.
+  const dialog = useDialog(Boolean(picked));
 
   useEffect(() => {
     if (!picked) return;
@@ -205,13 +208,13 @@ export function Deck({ things, photos = {} }: { things: string[]; photos?: Recor
       </p>
 
       {picked && (
-        <div className="fixed inset-0 z-[70] grid animate-[fade-in_.2s_both] place-items-center overflow-y-auto bg-black/35 p-4 backdrop-blur-[2px]" onClick={() => setPicked(null)}>
-          <div className="flex flex-col items-center gap-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={picked.text}>
+        <div className="fixed inset-0 z-[70] grid animate-[fade-in_.2s_both] place-items-center overflow-y-auto bg-black/35 p-4" onClick={() => setPicked(null)}>
+          <div ref={dialog} className="flex flex-col items-center gap-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={picked.text}>
             <div className="deck-card deck-card--big animate-[card-reveal_.9s_cubic-bezier(.16,1,.3,1)_both]">
               <Face c={picked} big />
             </div>
             <div className="flex gap-2">
-              <button type="button" className="pill" onClick={pick} autoFocus>
+              <button type="button" className="pill" onClick={pick} data-autofocus>
                 another
               </button>
               <button type="button" className="pill" onClick={() => setPicked(null)}>
@@ -251,7 +254,7 @@ function Face({ c, big = false }: { c: Card; big?: boolean }) {
           c.art && <div className="grid size-full place-items-center p-3 [&>svg]:w-[80%]">{ART[c.art]}</div>
         )}
       </div>
-      <p className="card-text line-clamp-3 px-0.5 pb-0.5 font-serif text-[12.5px] leading-tight text-[#141414] italic">{c.text}</p>
+      <p className="card-text line-clamp-3 px-0.5 pb-0.5 font-serif text-[12.5px] leading-tight text-[#141414]">{c.text}</p>
     </div>
   );
 }

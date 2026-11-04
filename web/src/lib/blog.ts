@@ -78,9 +78,7 @@ function readAllPosts() {
       const raw = fs.readFileSync(path.join(POSTS_DIR, filename), "utf8");
       const { data, content } = matter(raw);
       const slug = fileToSlug(filename);
-      const dateStr = data.date
-        ? new Date(data.date).toISOString().slice(0, 10)
-        : fileToDate(filename);
+      const dateStr = postDate(raw, filename);
 
       return {
         slug,
@@ -141,9 +139,7 @@ export function getPost(slug: string): Post | null {
   const raw = fs.readFileSync(path.join(POSTS_DIR, filename), "utf8");
   const { data, content } = matter(raw);
   if (data.published === false) return null;
-  const dateStr = data.date
-    ? new Date(data.date).toISOString().slice(0, 10)
-    : fileToDate(filename);
+  const dateStr = postDate(raw, filename);
 
   return {
     slug,
@@ -157,6 +153,12 @@ export function getPost(slug: string): Post | null {
     hidden: data.hidden === true,
     content: preprocessContent(content),
   };
+}
+
+/** The calendar day as written in the frontmatter. Parsing it as a Date and
+ *  taking toISOString() moved any post timed before 05:30 IST to the day before. */
+function postDate(raw: string, filename: string): string {
+  return raw.match(/^date:\s*["']?(\d{4}-\d{2}-\d{2})/m)?.[1] ?? fileToDate(filename);
 }
 
 export function formatPostDate(dateStr: string): string {

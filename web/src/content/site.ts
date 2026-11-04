@@ -1,11 +1,15 @@
-import type { Run } from "@/components/TypedBio";
-
-export const BIO: Run[] = [{ text: "I rebuild models from scratch, and run inference at scale on 300 cameras 24/7." }];
+export const BIO = "I rebuild models from scratch, and run inference on 300 cameras 24/7.";
 
 /** The posts the home page leads with, in this order. */
 export const FEATURED = ["math", "paper", "microgpt", "attention-residuals"];
 
 export const HANDLE = "samitmohan";
+
+/**
+ * Page metadata `alternates`. Next replaces the whole object per page, so every
+ * page that sets a canonical must also restate the RSS link, or it drops out.
+ */
+export const alternates = (canonical: string) => ({ canonical, types: { "application/rss+xml": "/blog/rss.xml" } });
 export const EMAIL = "samitmohan@gmail.com";
 
 /**

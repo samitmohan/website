@@ -52,7 +52,7 @@
 
 ]]></style>
 
-<text class="ml-cap" x="12" y="20">40M params &#183; from scratch</text>
+<text class="ml-cap" x="12" y="20">40M params &#183; tokenizer to RL</text>
 
 <!-- four stages -->
 <g>

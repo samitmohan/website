@@ -57,6 +57,7 @@ async function intrinsicSize(src: string) {
 function rehypeMediaPerf() {
   return async (tree: Root) => {
     const imgs: Element[] = [];
+    const videos: Element[] = [];
 
     visit(tree, "element", (node: Element) => {
       if (node.tagName === "img") {
@@ -67,11 +68,32 @@ function rehypeMediaPerf() {
         if (node.properties.preload === "auto" || node.properties.preload === "metadata") {
           node.properties.preload = "none";
         }
+        // `autoplay` overrides preload="none" and fetches every video as the HTML parses.
+        // RunScripts plays the marked ones when they scroll into view instead.
+        if (node.properties.autoPlay !== undefined) {
+          delete node.properties.autoPlay;
+          node.properties.dataAutoplay = "";
+        }
+        videos.push(node);
       } else if (node.tagName === "iframe") {
         node.properties = node.properties || {};
         if (!node.properties.loading) node.properties.loading = "lazy";
       }
     });
+
+    // The poster has the video's dimensions and sharp reads it cheaply; reserving the box stops
+    // the text below jumping when the poster lands. A max-height in the style would letterbox
+    // against a fixed width, so those keep their intrinsic sizing.
+    await Promise.all(
+      videos.map(async (node) => {
+        const props = node.properties!;
+        if (props.width !== undefined || /max-height/.test(String(props.style ?? ""))) return;
+        const dims = typeof props.poster === "string" ? await intrinsicSize(props.poster) : null;
+        if (!dims) return;
+        props.width = dims.width;
+        props.height = dims.height;
+      })
+    );
 
     await Promise.all(
       imgs.map(async (node, i) => {
@@ -106,7 +128,11 @@ function rehypeMediaPerf() {
         if (props.srcset === undefined && props.srcSet === undefined) {
           const widths = IMAGE_WIDTHS.filter((w) => w <= dims.width);
           if (widths.length) {
-            props.srcset = widths.map((w) => `${variantUrl(src, w)} ${w}w`).join(", ");
+            const set = widths.map((w) => `${variantUrl(src, w)} ${w}w`);
+            // A source between two steps tops out at the step below it (a 674px image offered
+            // only 420w), which is blurry at 2x. The original is the sharpest file that exists.
+            if (widths.at(-1)! < Math.min(dims.width, IMAGE_WIDTHS.at(-1)!)) set.push(`${src} ${dims.width}w`);
+            props.srcset = set.join(", ");
             if (props.sizes === undefined) props.sizes = SIZES_ATTR;
           }
         }

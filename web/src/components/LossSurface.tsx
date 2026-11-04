@@ -68,12 +68,20 @@ export function LossSurface({ className = "" }: { className?: string }) {
   const [hint, setHint] = useState(true);
   const [stats, setStats] = useState<{ sgd: number; adam: number } | null>(null);
   const api = useRef<{ reset: () => void } | null>(null);
+  const [noGL, setNoGL] = useState(false);
 
   useEffect(() => {
     const el = host.current!;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    // No WebGL (blocked, old GPU, headless): three throws here and would take the whole page down.
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      setNoGL(true);
+      return;
+    }
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     el.appendChild(renderer.domElement);
     renderer.domElement.style.touchAction = "manipulation";
 
@@ -115,7 +123,11 @@ export function LossSurface({ className = "" }: { className?: string }) {
     const accentLine = new THREE.LineBasicMaterial();
     const inkLine = new THREE.LineBasicMaterial();
 
+    // Only draw a frame when something on screen moved: a ball, the spin, the theme or the size.
+    let dirty = true;
+
     const paint = () => {
+      dirty = true;
       const bg = cssColor("--bg"), ink = cssColor("--ink"), accent = cssColor("--accent");
       fill.color = bg;
       lineMat.color = ink;
@@ -151,6 +163,7 @@ export function LossSurface({ className = "" }: { className?: string }) {
         r.trail.geometry.dispose();
       }
       setStats(null);
+      dirty = true;
     };
     api.current = { reset };
 
@@ -177,6 +190,7 @@ export function LossSurface({ className = "" }: { className?: string }) {
       camera.position.set(0, 8.6, 11.8);
       camera.lookAt(0, 0.4, 0);
       camera.updateProjectionMatrix();
+      dirty = true;
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -188,11 +202,11 @@ export function LossSurface({ className = "" }: { className?: string }) {
 
     let raf = 0;
     let frame = 0;
-    const loop = () => {
+    let lastSpin = 0;
+    const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
       if (!visible) return;
       frame++;
-      if (!still) pivot.rotation.y += 0.0012;
       let changed = false;
       for (const r of runners) {
         if (r.done) continue;
@@ -210,9 +224,19 @@ export function LossSurface({ className = "" }: { className?: string }) {
         const s = last("sgd"), a = last("adam");
         if (s && a) setStats({ sgd: loss(s.p[0], s.p[1]), adam: loss(a.p[0], a.p[1]) });
       }
+      // The idle spin alone is capped near 30fps; with balls rolling it rides along at the display
+      // rate. Time-based, 0.072 rad/s (the old 0.0012 per 60Hz frame), capped so a return from
+      // off-screen does not jump.
+      if (!still && (changed || dirty || t - lastSpin >= 33)) {
+        pivot.rotation.y += 0.000072 * Math.min(t - lastSpin, 100);
+        lastSpin = t;
+        dirty = true;
+      }
+      if (!changed && !dirty) return;
+      dirty = false;
       renderer.render(scene, camera);
     };
-    loop();
+    raf = requestAnimationFrame(loop);
 
     // An opening drop, so the toy explains itself before anyone clicks.
     const opener = setTimeout(() => spawn(-0.6, 4.4), still ? 0 : 1400);
@@ -231,9 +255,11 @@ export function LossSurface({ className = "" }: { className?: string }) {
     };
   }, []);
 
+  if (noGL) return null;
+
   return (
     <figure className={`relative ${className}`}>
-      <div ref={host} className="aspect-[3/2] w-full cursor-crosshair overflow-hidden rounded-xl" />
+      <div ref={host} className="aspect-[3/2] w-full cursor-crosshair overflow-hidden rounded-[var(--radius)]" />
       <figcaption className="pointer-events-none absolute inset-x-3 bottom-2 flex items-end justify-between gap-2">
         <span className="meta">
           {hint ? "click the surface to drop a ball" : (

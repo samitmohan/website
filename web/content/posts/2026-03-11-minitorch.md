@@ -9,7 +9,7 @@ description: "Made this in order to learn Deep Learning"
 tags: [ml, from-scratch]
 ---
 
-A Pytorch like library under 1000 lines in numpy.
+A Pytorch like library in about 1,400 lines of numpy.
 
 The training loop is forward pass → compute loss → `zero_grad()` → `.backward()` → `optimizer.step()`. 
 **MNIST accuracy** = 94.90% ([CNN](/blog/nn#mnist-from-minitorch-custom-implementation-of-pytorch)), 95.15% (MLP)

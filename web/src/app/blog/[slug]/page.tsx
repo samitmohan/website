@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Page } from "@/components/Page";
-import { Reveal } from "@/components/Reveal";
 import { RunScripts } from "@/components/RunScripts";
 import { TocRail } from "@/components/TocRail";
 import { formatPostDate, getAllPosts, getAllSlugs, getPersonalPosts, getPost } from "@/lib/blog";
 import { deferScripts } from "@/lib/defer-scripts";
 import { markdownToHtml, type Heading } from "@/lib/markdown";
+import { alternates } from "@/content/site";
 
 export const dynamicParams = false;
 
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: post.title,
     description: post.description,
-    alternates: { canonical: `/blog/${post.slug}` },
+    alternates: alternates(`/blog/${post.slug}`),
     openGraph: { type: "article", title: post.title, description: post.description, publishedTime: post.date, images: [og] },
   };
 }
@@ -48,6 +48,8 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
   // A contents list only earns its space on a post with real sections.
   const toc = headings.length >= 4 ? headings : [];
+  // Headings like "1. what inference is" carry their own numbers; a second counter beside them reads "1 1.".
+  const ownNumbers = toc.every((h) => /^\d+\.?\s/.test(h.text));
 
   const siblings = post.hidden ? getPersonalPosts() : getAllPosts();
   const i = siblings.findIndex((p) => p.slug === slug);
@@ -68,6 +70,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     "@type": "Article",
     headline: post.title,
     description: post.description,
+    image: `https://samitmohan.in${post.hidden ? "/og/index.png" : `/og/${post.slug}.png`}`,
     author: { "@type": "Person", name: "Samit Mohan", url: "https://samitmohan.in" },
     datePublished: post.date,
     mainEntityOfPage: `https://samitmohan.in/blog/${post.slug}`,
@@ -79,34 +82,34 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       {post.readingTime >= 10 && <div className="read-progress" aria-hidden />}
       {toc.length > 0 && <TocRail toc={toc} />}
-      <Reveal slot={0} as="header">
+      <header>
         <Link href={post.hidden ? "/blog/personal" : "/blog"} className="meta -my-1 inline-block py-1 hover:text-accent">
           ← {post.hidden ? "personal" : "writing"}
         </Link>
-        <h1 className="mt-4 text-[28px] leading-tight">{post.title}</h1>
+        <h1 className="page-title mt-4">{post.title}</h1>
         <p className="meta mt-3">
           {formatPostDate(post.date)} · {post.readingTime} min read
           {post.tags.length > 0 && !post.hidden && <> · {post.tags.join(", ")}</>}
         </p>
-      </Reveal>
+      </header>
 
       {toc.length > 0 && (
-        <Reveal slot={1} as="section" className="mt-8 rounded-2xl bg-surface p-5 xl:hidden">
+        <section className="mt-8 rounded-[var(--radius)] bg-surface p-5 xl:hidden">
           <h2 className="meta">contents</h2>
           <ol className="mt-2 space-y-1 text-[14px]">
             {toc.map((h, n) => (
               <li key={h.id} className="flex gap-3">
-                <span className="meta w-5">{n + 1}</span>
+                {!ownNumbers && <span className="meta w-5">{n + 1}</span>}
                 <a href={`#${h.id}`} className="inline-block py-0.5 text-ink hover:text-accent">{h.text}</a>
               </li>
             ))}
           </ol>
-        </Reveal>
+        </section>
       )}
 
-      <Reveal slot={2}>
-        <RunScripts html={html} className={`prose mt-10 ${post.hidden ? "prose-reveal" : ""}`} />
-      </Reveal>
+      <div>
+        <RunScripts html={html} className="prose mt-10" />
+      </div>
 
       {related.length > 0 && (
         <section className="mt-16">
@@ -123,13 +126,13 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
       <nav aria-label="More posts" className="mt-16 grid grid-cols-2 gap-4">
         {prev ? (
-          <Link href={`/blog/${prev.slug}`} className="group rounded-2xl bg-surface p-4">
+          <Link href={`/blog/${prev.slug}`} className="group rounded-[var(--radius)] bg-surface p-4">
             <span className="meta">← older</span>
             <span className="mt-1 block text-ink group-hover:text-accent">{prev.title}</span>
           </Link>
         ) : <span />}
         {next ? (
-          <Link href={`/blog/${next.slug}`} className="group rounded-2xl bg-surface p-4 text-right">
+          <Link href={`/blog/${next.slug}`} className="group rounded-[var(--radius)] bg-surface p-4 text-right">
             <span className="meta">newer →</span>
             <span className="mt-1 block text-ink group-hover:text-accent">{next.title}</span>
           </Link>

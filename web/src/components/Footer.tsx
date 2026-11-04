@@ -1,21 +1,32 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock } from "./Clock";
 import { Garden, PALETTES } from "./Garden";
 import { WhenNear } from "./WhenNear";
 
+/** Default palettes when the visitor has not picked one: tabebuia on paper, copper pod in the dark. */
+const LIGHT_DEFAULT = 0;
+const DARK_DEFAULT = PALETTES.findIndex((p) => p[0] === "copper pod");
+
 export function Footer() {
-  const [palette, setPalette] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [dark, setDark] = useState(false);
   const [clearKey, setClearKey] = useState(0);
   useEffect(() => {
     try {
-      const saved = Number(localStorage.getItem("garden"));
-      if (saved > 0 && saved < PALETTES.length) setPalette(saved);
+      const saved = localStorage.getItem("garden");
+      if (saved !== null && Number(saved) >= 0 && Number(saved) < PALETTES.length) setPicked(Number(saved));
     } catch {}
+    const html = document.documentElement;
+    const read = () => setDark(html.dataset.theme === "dark");
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(html, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
   }, []);
+  const palette = picked ?? (dark ? DARK_DEFAULT : LIGHT_DEFAULT);
   const pickPalette = (i: number) => {
-    setPalette(i);
+    setPicked(i);
     try {
       localStorage.setItem("garden", String(i));
     } catch {}
@@ -23,6 +34,8 @@ export function Footer() {
 
   const [, bg, , , , ink] = PALETTES[palette];
   const chip = "rounded-full px-2.5 py-1 font-mono text-[12px] transition-colors";
+  // Filled chips, never outlined: a wash of the palette's ink over its paper.
+  const wash = `color-mix(in srgb, ${ink} 9%, transparent)`;
 
   return (
     <footer className="mt-28 transition-colors duration-500" style={{ background: bg, color: ink }}>
@@ -36,7 +49,7 @@ export function Footer() {
         <div className="flex flex-wrap items-center gap-2">
           <div
             className="flex items-center gap-1 rounded-full px-1.5 py-1"
-            style={{ border: `1px solid color-mix(in srgb, ${ink} 35%, transparent)` }}
+            style={{ background: wash }}
             role="radiogroup"
             aria-label="Garden colours"
           >
@@ -59,16 +72,12 @@ export function Footer() {
           <button
             type="button"
             className={chip}
-            style={{ border: `1px solid color-mix(in srgb, ${ink} 35%, transparent)` }}
+            style={{ background: wash }}
             onClick={() => setClearKey((k) => k + 1)}
           >
             clear
           </button>
         </div>
-
-        <span className="font-mono text-[12px] opacity-75">
-          <Clock bare />
-        </span>
       </div>
     </footer>
   );

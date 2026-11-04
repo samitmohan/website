@@ -82,12 +82,10 @@ export function RunScripts({ html, className }: { html: string; className?: stri
       if (el.scrollWidth > el.clientWidth && !el.hasAttribute("tabindex")) el.tabIndex = 0;
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const videos = Array.from(root.querySelectorAll("video"));
-    for (const v of videos) {
-      v.pause();
-      v.removeAttribute("autoplay");
-      if (still) v.controls = true;
-    }
+    // The markdown pipeline swaps `autoplay` for data-autoplay so nothing downloads at parse time;
+    // those videos play while visible, the rest wait for their controls.
+    const videos = Array.from(root.querySelectorAll<HTMLVideoElement>("video[data-autoplay]"));
+    if (still) for (const v of videos) v.controls = true;
     const io = new IntersectionObserver(
       (es) => es.forEach((e) => (e.isIntersecting ? (e.target as HTMLVideoElement).play().catch(() => {}) : (e.target as HTMLVideoElement).pause())),
       { threshold: 0.25 },

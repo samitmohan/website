@@ -11,7 +11,7 @@
  * framework taken out: satori returns SVG, sharp writes the PNG, and both were
  * already dependencies of this repo.
  *
- * Instrument Serif comes from scripts/fonts/*.ttf because satori parses
+ * Gloock comes from scripts/fonts/*.ttf because satori parses
  * ttf/otf and not the woff2 that next/font serves.
  */
 import { mkdirSync, readFileSync } from "fs";
@@ -35,7 +35,7 @@ const INK_4 = "#8D8B85";
 const ACCENT = "#D9261C";
 
 const fonts = [
-  { name: "Instrument Serif", data: readFileSync(path.join(FONTS, "InstrumentSerif-Regular.ttf")), weight: 400, style: "normal" },
+  { name: "Gloock", data: readFileSync(path.join(FONTS, "Gloock-Regular.ttf")), weight: 400, style: "normal" },
 ];
 
 const el = (type, style, children) => ({ type, props: { style, children } });
@@ -57,7 +57,7 @@ function card({ title, sub, footer, titleSize }) {
       padding: "72px 80px",
       background: GROUND,
       color: INK,
-      fontFamily: "Instrument Serif",
+      fontFamily: "Gloock",
     },
     [
       el("div", { display: "flex", alignItems: "center", gap: "14px", fontSize: 18, letterSpacing: 2, color: INK_4 }, [
@@ -99,9 +99,10 @@ await write(
 
 // One card per top-level page, so a shared /projects link does not look like the home page.
 const PAGES = [
-  ["blog", "Writing", "Rebuilding ML from scratch, written down."],
+  ["blog", "Writing", "Notes on transformers, inference and training."],
+  ["personal", "Personal", "Personal posts."],
   ["projects", "Projects", "A small GPT, an autograd engine, a coding agent, and more."],
-  ["things", "Things", "Widgets, things I like, a gallery, and my top four."],
+  ["things", "Things", "Things I like, a gallery of trips, and my top four."],
   ["about", "About", "AI scientist at beltech.ai."],
 ];
 for (const [name, title, sub] of PAGES) {

@@ -239,7 +239,7 @@ export function Garden({ text, palette, clearKey }: { text: string; palette: num
       if (still) paint(performance.now());
     };
     repaint.current = () => paint(performance.now());
-    font = getComputedStyle(document.documentElement).getPropertyValue("--font-instrument").trim() || "Georgia";
+    font = getComputedStyle(document.documentElement).getPropertyValue("--font-gloock").trim() || "Georgia";
     resize();
     paint(performance.now());
     document.fonts?.ready.then(() => paint(performance.now()));

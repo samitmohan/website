@@ -5,7 +5,7 @@ date:   2026-03-18 18:00:00 +0530
 categories: tech
 tokens: "~9k"
 math: true
-description: "30 lines of simple code that optimises residual networks by a margin"
+description: "30 lines of simple code that let each layer attend over all previous layer outputs instead of adding them. At laptop scale, a coin flip."
 tags: [llm, papers]
 ---
 

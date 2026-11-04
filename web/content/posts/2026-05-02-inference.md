@@ -73,45 +73,41 @@ You finished training. You have a 16 GB blob of **weights** sitting on disk. A u
 
 That last loop is the painful part. Each output token = another full pass through the model. A 100-token reply = 100 sequential forward passes. Token N+1 depends on token N, so you can't parallelize this.
 
-<div class="inf-insight">
-<strong>analogy:</strong> The model is a 16 GB lookup table. To answer one question, the GPU reads every entry. To answer the next question, it reads every entry again. Thousands of cores sit idle waiting for the next chunk of data to arrive from memory. Inference engineering = keeping those cores busy.
-</div>
-
 ### the iron triangle
 
 Three things you trade off:
 
-- **Latency** - how fast one user sees output
-- **Throughput** - how many users per second per GPU
-- **Cost** - $/million tokens
+- **Latency** is how fast one user sees output
+- **Throughput** is how many users per second one GPU serves
+- **Cost** is $/million tokens
 
-At `batch=1`, an H100 pushes ~200 tok/s from an 8B model. At `batch=128`: ~25,000 tok/s. Same GPU, same hourly rate. Per-token cost drops 128x. But more batching = each user waits longer.
+At `batch=1`, an H100 pushes ~200 tok/s from an 8B model. At `batch=128`: ~25,000 tok/s. Same GPU, same hourly rate. Per-token cost drops ~125x. But more batching = each user waits longer.
 
 <div class="inf-card">
-<strong>The serving game:</strong> pack as many concurrent requests onto each GPU as possible without blowing latency past your SLO (e.g., "P99 TTFT under 500ms"). Every technique below either lets you pack more requests, or makes each one faster. That is the whole idea.
+<strong>The serving game:</strong> pack as many concurrent requests onto each GPU as possible without blowing latency past your SLO (service level objective). An example SLO is "P99 TTFT under 500ms": 99% of requests get their first token within 500ms. TTFT (time to first token) and the other metrics are in <a href="#4-the-metrics-that-matter">section 4</a>. Every technique below either lets you pack more requests, or makes each one faster.
 </div>
 
 ---
 
 ## 2. GPU 101 - the hardware vocab
 
-A few terms, because every optimization below is just moving data between different kinds of memory.
+A few terms first. Every optimization below moves data between different kinds of memory.
 
 ### VRAM and HBM - same thing, two names
 
-Your CPU has RAM. The GPU has its own separate memory called **VRAM**. On AI GPUs, VRAM uses a technology called **HBM** (High Bandwidth Memory). "HBM" and "VRAM" mean the same thing in this post - the GPU's main memory pool.
+Your CPU has RAM. The GPU has its own separate memory called **VRAM**. On AI GPUs, VRAM uses a technology called **HBM** (High Bandwidth Memory). "HBM" and "VRAM" mean the same thing in this post: the GPU's main memory pool.
 
 - H100 has **80 GB** of HBM
-- Separate from CPU RAM. Data copies over PCIe (slow)
-- HBM bandwidth: ~3 TB/sec on H100. This number bottlenecks decode.
+- Separate from CPU RAM. Data copies over PCIe, the CPU-to-GPU bus (slow)
+- HBM bandwidth: ~3 TB/sec on H100. This number limits decode, the one-token-at-a-time loop from section 1 (more in [section 3](#3-prefill-vs-decode)).
 
 ### SRAM - the GPU's tiny on-chip cache
 
-Inside the GPU chip: tiny pools of much faster memory called **SRAM** (shared memory / L1 cache). Each compute unit has ~256 KB.
+The GPU chip also has tiny pools of much faster memory called **SRAM** (shared memory / L1 cache). Each compute unit, a streaming multiprocessor (**SM**), has ~256 KB. An H100 has 132 SMs.
 
 - ~6x faster than HBM (~19 TB/s vs ~3 TB/s)
-- ~2400x smaller (256 KB vs 80 GB)
-- FlashAttention's whole trick: do as much work as possible in SRAM before touching HBM
+- ~2400x smaller in total (132 SMs x 256 KB = ~33 MB vs 80 GB)
+- FlashAttention ([section 6](#6-flashattention)) does as much work as possible in SRAM before it touches HBM. That is its whole trick.
 
 <div class="diag">
 <svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg">
@@ -134,44 +130,29 @@ Inside the GPU chip: tiny pools of much faster memory called **SRAM** (shared me
   <text x="80" y="155" text-anchor="end" font-family="monospace" font-size="11" fill="var(--inf-muted)">huge</text>
   <text x="80" y="173" text-anchor="end" font-family="monospace" font-size="11" fill="var(--inf-red)" font-weight="700">SLOW</text>
   <rect x="40" y="200" width="640" height="35" rx="4" fill="none" stroke="var(--inf-muted)" stroke-width="2" stroke-dasharray="6,4"/>
-  <text x="360" y="222" text-anchor="middle" font-family="monospace" font-size="12" fill="var(--inf-muted)">CPU RAM - over PCIe (~30 GB/s, way too slow for inference)</text>
+  <text x="360" y="222" text-anchor="middle" font-family="monospace" font-size="12" fill="var(--inf-muted)">CPU RAM - over PCIe (~64 GB/s, way too slow for inference)</text>
 </svg>
-<div class="diag-caption">Data flows up this hierarchy. The bottleneck in inference is the HBM bandwidth, not compute.</div>
+<div class="diag-caption">Data flows up this hierarchy. In inference, HBM bandwidth limits speed more than compute does. The KV cache stores past tokens' attention data; <a href="#5-the-kv-cache">section 5</a> explains it.</div>
 </div>
 
 ### memory bandwidth - the number that matters
 
 How fast data moves between memory and compute. On an H100:
 
-- Compute: ~1000 TFLOPS
+- Compute: ~1000 TFLOPS (trillion 16-bit floating-point operations per second)
 - HBM bandwidth: ~3 TB/sec
 
-That ratio (~300 ops per byte) is everything. If your workload reads 1 byte and does 10 ops with it, you waste 290 op-cycles waiting for the next byte. That's decode. Welcome to memory-bound.
+That ratio is ~300 ops per byte. If your workload reads 1 byte and does 10 ops with it, you waste 290 op-cycles waiting for the next byte. That's decode. Welcome to memory-bound.
 
 ### tensor cores
 
-Specialized units that do small matrix multiplications fast. Busy during prefill (compute-bound), idle during decode (memory-bound).
-
-### GPU names you'll see
-
-| Name | Generation | VRAM | Typical use |
-|------|-----------|------|-------------|
-| H100 / H200 | Hopper (NVIDIA) | 80 / 141 GB | Current flagship for inference |
-| B200 | Blackwell | 192 GB | Newer, faster, expensive |
-| A100 | Ampere | 40 / 80 GB | Previous gen, still common |
-| RTX 4090 / 5090 | Consumer | 24 / 32 GB | Local / hobby inference |
-
-<div class="inf-card">
-<strong>HBM = the GPU's main memory.</strong> It's big but slow.<br>
-<strong>SRAM = the GPU's on-chip cache.</strong> It's tiny but fast.<br>
-<strong>Memory bandwidth = how fast data moves between them.</strong> When this is the bottleneck, your GPU sits idle.
-</div>
+Specialized units that do small matrix multiplications fast. Busy during prefill (prompt processing, compute-bound), idle during decode (memory-bound). [Section 3](#3-prefill-vs-decode) covers both phases.
 
 ---
 
 ## 3. prefill vs decode
 
-Two phases, completely different bottlenecks.
+Two phases with different bottlenecks.
 
 <div class="diag">
 <svg viewBox="0 0 800 230" xmlns="http://www.w3.org/2000/svg">
@@ -204,26 +185,26 @@ Two phases, completely different bottlenecks.
   <text x="610" y="185" text-anchor="middle" font-family="monospace" font-size="11" fill="var(--inf-muted)">GPU idle, waiting on HBM</text>
   <text x="610" y="200" text-anchor="middle" font-family="monospace" font-size="11" fill="var(--inf-muted)">drives TPOT</text>
 </svg>
-<div class="diag-caption">Prefill: matrix-matrix multiply (compute-bound). Decode: vector-matrix multiply (memory-bound).</div>
+<div class="diag-caption">Prefill: matrix-matrix multiply (compute-bound). Decode: vector-matrix multiply (memory-bound). TTFT and TPOT (time per output token) are defined below. The KV cache is in <a href="#5-the-kv-cache">section 5</a>.</div>
 </div>
 
 ### prefill
 
-Your prompt has 500 tokens. The model processes all 500 at once - one big matrix (prompt embeddings) times another big matrix (weights). Tensor cores light up. Every multiply-add unit does useful work. This is what GPUs are built for.
+Your prompt has 500 tokens. The model processes all 500 at once: one big matrix (prompt embeddings) times another big matrix (weights). Tensor cores light up. Every multiply-add unit does useful work. GPUs do this kind of work best.
 
-**Compute-bound.** Limited by FLOPS. Determines **TTFT** - time to first token. Long prompt = long prefill = user waits.
+**Compute-bound.** FLOPS set the speed. Prefill time sets **TTFT** (time to first token). Long prompt = long prefill = user waits.
 
 ### decode
 
 Now you're generating. You have one token. You multiply its hidden state (a tiny vector) by the entire 16 GB of model weights to predict the next token.
 
-The math is trivial - a vector-matrix multiply. The pain is memory: the GPU reads all 16 GB from HBM for that one tiny computation. Then does it again for the next token. And again.
+The math is trivial: a vector-matrix multiply. The pain is memory. The GPU reads all 16 GB from HBM for that one tiny computation. Then does it again for the next token. And again.
 
 <div class="inf-insight">
-<strong>why memory-bound?</strong> The ~300 ops-per-byte ratio from section 2. Decode does far fewer than 300 ops per byte read. The GPU sits idle waiting for memory. That is the entire problem.
+<strong>why memory-bound?</strong> Remember the ~300 ops-per-byte ratio from section 2. Decode does far fewer than 300 ops per byte read. The GPU sits idle waiting for memory.
 </div>
 
-**Memory-bandwidth-bound.** More compute doesn't help. Only reading less from memory helps. Determines **TPOT** - time per output token.
+**Memory-bandwidth-bound.** More compute doesn't help. Only reading less from memory helps. Decode time sets **TPOT** (time per output token).
 
 <div class="inf-card" style="border-color: var(--inf-red);">
 <strong>the central insight:</strong> Prefill and decode have different bottlenecks. What helps prefill (more FLOPS) doesn't help decode. What helps decode (less memory traffic, bigger batches) doesn't help prefill. Production systems treat them as separate problems.
@@ -235,16 +216,16 @@ The math is trivial - a vector-matrix multiply. The pain is memory: the GPU read
 
 Four numbers. If you can't recite these about your deployment, you don't understand it.
 
-**TTFT - Time To First Token.** Request arrival to first character visible. Driven by prefill + queuing. Anything > 1s feels laggy. Target < 500ms P99 for chat.
+**TTFT (Time To First Token).** Request arrival to first character visible. Driven by prefill + queuing. Anything > 1s feels laggy. Target < 500ms P99 for chat.
 
-**TPOT - Time Per Output Token.** Gap between consecutive tokens during decode. Driven by HBM bandwidth + batch size. < 50ms feels smooth (~20 tok/s). Agent loops can tolerate < 100ms.
+**TPOT (Time Per Output Token).** Gap between consecutive tokens during decode. Some tools call it ITL (inter-token latency). Driven by HBM bandwidth + batch size. < 50ms feels smooth (~20 tok/s). Agent loops can tolerate < 100ms.
 
-**Goodput.** Requests/second that meet your SLO. Raw throughput is misleading - 1000 req/s means nothing if half miss the latency target.
+**Goodput.** Requests/second that meet your SLO. Raw throughput is misleading: 1000 req/s means nothing if half miss the latency target.
 
-**MFU - Model FLOPS Utilization.** Fraction of peak FLOPS you use. Training hits 40-60%. Inference hits 10-30% - normal, because decode is memory-bound.
+**MFU (Model FLOPS Utilization).** Fraction of peak FLOPS you use. Training hits 40-60%. Inference hits 10-30%. That's normal, because decode is memory-bound.
 
 <div class="inf-card" style="border-color: var(--inf-red);">
-<strong>averages lie.</strong> One slow request in ten makes an app feel broken. Track P50, P95, P99. Never the mean. P99 TTFT in a chat app with a million DAU = 10,000 unhappy users.
+<strong>averages lie.</strong> One slow request in ten makes an app feel broken. Track P50, P95, P99. Never the mean. P99 TTFT in a chat app with a million daily active users (DAU) = 10,000 unhappy users.
 </div>
 
 ```bash
@@ -254,7 +235,7 @@ $ genai-perf profile \
     --endpoint-type chat \
     --url localhost:8000 \
     --concurrency 16 \
-    --input-tokens-mean 512 \
+    --synthetic-input-tokens-mean 512 \
     --output-tokens-mean 128
 
 # reports P50/P90/P99 for TTFT, TPOT, throughput, goodput
@@ -270,15 +251,15 @@ The central data structure of LLM inference.
 ### why it exists
 
 <div class="inf-gloss">
-<strong>attention, briefly:</strong> Transformers work via attention. For every token, the model computes three vectors - Query (Q), Key (K), and Value (V). Don't worry about the math. What matters:
+<strong>attention, briefly:</strong> <a href="/blog/how-chatgpt-works#the-transformer">Transformers</a> work via <a href="/blog/how-chatgpt-works#how-attention-works">attention</a>. For every token, the model computes three vectors: Query (Q), Key (K), and Value (V). Don't worry about the math. What matters:
 </div>
 
 To generate token N, attention looks at the K and V of every previous token (1 through N-1).
 
-Naively, you'd recompute K and V for every previous token at every step. Generating the 100th token = redoing work for tokens 1-99. 99% wasted compute.
+Without a cache, you'd recompute K and V for every previous token at every step. Generating the 100th token = redoing work for tokens 1-99. 99% wasted compute.
 
 <div class="inf-insight">
-<strong>the fix:</strong> K and V for a token never change once computed. Compute them once, cache them in HBM. That cache - one entry per token, per layer, per attention head - is the <strong>KV cache</strong>. Just memoization.
+<strong>the fix:</strong> K and V for a token never change once computed. Compute them once, cache them in HBM. That cache (one entry per token, per layer, per attention head) is the <strong>KV cache</strong>. Plain memoization.
 </div>
 
 ### why it dominates memory
@@ -291,13 +272,13 @@ $$
 
 B=batch, L=layers, $H_{kv}$=KV heads, d=head dim, N=seq len. The **2** is for storing both K and V.
 
-Plug in Llama 70B (L=80, $H_{kv}$=8, d=128) at FP16, one user, 4K context:
+Plug in Llama 70B (L=80, $H_{kv}$=8, d=128) at FP16 (16-bit floats, 2 bytes each), one user, 32K context:
 
 $$
-2 \times 1 \times 80 \times 8 \times 128 \times 4096 \times 2 = \textbf{10.7 GB}
+2 \times 1 \times 80 \times 8 \times 128 \times 32768 \times 2 = \textbf{10.7 GB}
 $$
 
-That's per user. Bump to batch=32: **342 GB**. Llama 70B itself is only 140 GB.
+That's per user. Bump to batch=32: **344 GB**. Llama 70B itself is only 140 GB.
 
 <div class="diag">
 <svg viewBox="0 0 720 210" xmlns="http://www.w3.org/2000/svg">
@@ -305,32 +286,34 @@ That's per user. Bump to batch=32: **342 GB**. Llama 70B itself is only 140 GB.
   <text x="20" y="55" font-family="monospace" font-size="12" fill="var(--inf-muted)">model weights (140GB needs 2 GPUs)</text>
   <rect x="20" y="63" width="580" height="24" fill="var(--inf-blue)" opacity="0.5" stroke="var(--inf-blue)" stroke-width="1.5" rx="3"/>
   <text x="310" y="80" text-anchor="middle" font-family="monospace" font-size="12" fill="var(--inf-text)">140 GB (constant)</text>
-  <text x="20" y="112" font-family="monospace" font-size="12" fill="var(--inf-muted)">KV cache, batch=1, 4K context</text>
+  <text x="20" y="112" font-family="monospace" font-size="12" fill="var(--inf-muted)">KV cache, batch=1, 32K context</text>
   <rect x="20" y="120" width="44" height="24" fill="var(--inf-orange)" opacity="0.6" stroke="var(--inf-orange)" stroke-width="1.5" rx="3"/>
   <text x="78" y="137" font-family="monospace" font-size="12" fill="var(--inf-muted)">10.7 GB</text>
-  <text x="20" y="170" font-family="monospace" font-size="12" fill="var(--inf-muted)">KV cache, batch=32, 4K context</text>
+  <text x="20" y="170" font-family="monospace" font-size="12" fill="var(--inf-muted)">KV cache, batch=32, 32K context</text>
   <rect x="20" y="178" width="580" height="24" fill="var(--inf-red)" opacity="0.6" stroke="var(--inf-red)" stroke-width="1.5" rx="3"/>
-  <text x="310" y="195" text-anchor="middle" font-family="monospace" font-size="12" fill="var(--inf-text)" font-weight="700">342 GB - bigger than the model itself</text>
+  <text x="310" y="195" text-anchor="middle" font-family="monospace" font-size="12" fill="var(--inf-text)" font-weight="700">344 GB - bigger than the model itself</text>
 </svg>
-<div class="diag-caption">The KV cache, not the model weights, is the memory bottleneck of LLM serving.</div>
+<div class="diag-caption">At batch=32 and 32K context, the KV cache outgrows the weights.</div>
 </div>
 
 <div class="inf-card">
-<strong>The KV cache, not the model weights, is the memory bottleneck.</strong> Every "fit more requests on this GPU" technique is really just "make the KV cache smaller."
+<strong>The KV cache, not the model weights, is the memory bottleneck.</strong> Every "fit more requests on this GPU" technique comes down to "make the KV cache smaller."
 </div>
 
 ### how to fight it
 
 Three levers, in order of frequency:
 
-- **PagedAttention** - eliminates wasted reservation (next section)
-- **Prefix caching** - reuse cache across requests with shared prefixes
-- **KV cache quantization** - store K, V in INT8/FP8 instead of FP16. Halves memory. < 0.5% quality loss.
+- **PagedAttention** removes wasted reservation ([section 7.1](#71---pagedattention-os-virtual-memory-for-the-kv-cache))
+- **Prefix caching** reuses the cache across requests with shared prefixes ([section 7.4](#74---prefix-caching))
+- **KV cache quantization** stores K, V in 8-bit INT8/FP8 instead of FP16 ([section 8](#8-quantization)). Halves memory. < 0.5% quality loss.
+
+In vLLM, the serving engine from [section 7](#7-vllms-superpowers), KV quantization is one flag:
 
 ```python
 # turn on KV quantization in vLLM
 llm = LLM(
-    model="meta-llama/Llama-3-70B",
+    model="meta-llama/Meta-Llama-3-70B",
     kv_cache_dtype="fp8",    # half the KV memory
     gpu_memory_utilization=0.90,
 )
@@ -338,16 +321,16 @@ llm = LLM(
 
 ### MHA / MQA / GQA / MLA
 
-You don't choose this - the model architect did. But it explains why two similar-sized models can have 10x different KV cache sizes:
+You don't choose this. The model architect did. But it explains why two similar-sized models can have 10x different KV cache sizes:
 
 | Variant | What it shares | Used by |
 |---------|---------------|---------|
-| **MHA** | Nothing - each head has its own K, V (original transformer) | GPT-2 |
-| **MQA** | All heads share one K, V pair. Aggressive savings. | PaLM |
-| **GQA** | Heads share K, V in groups of 4-8. Sweet spot. | Llama 2/3, Mistral, Qwen |
-| **MLA** | Projects K, V into a tiny latent space, reconstructs at attention time. ~10x compression. | DeepSeek V2/V3 |
+| **MHA** (multi-head attention) | Nothing. Each head has its own K, V (original transformer) | GPT-2 |
+| **MQA** (multi-query attention) | All heads share one K, V pair. Aggressive savings. | PaLM |
+| **GQA** (grouped-query attention) | Heads share K, V in groups of 4-8. Sweet spot. | Llama 2 70B, Llama 3, Mistral, Qwen |
+| **MLA** ([multi-head latent attention](/blog/paper#multi-head-latent-attention)) | Projects K, V into a tiny latent space, reconstructs at attention time. 93% smaller KV cache than DeepSeek 67B. | DeepSeek V2/V3 |
 
-This is why Llama 3 70B and DeepSeek V3 (671B) have similar serving costs. DeepSeek's MLA + MoE keeps the active KV cache tiny despite being 10x larger.
+This is why Llama 3 70B and DeepSeek V3 (671B) have similar serving costs. DeepSeek's MLA keeps the KV cache small in a model ~10x larger. Its [MoE](/blog/paper#moe) (mixture of experts) design runs only 37B of the 671B parameters per token.
 
 ---
 
@@ -357,9 +340,9 @@ This is why long-context inference works at all.
 
 ### the problem
 
-Standard attention computes **S = Q x K^T**. That's an N x N matrix. At N=4K: 64 MB. At N=128K: **32 GB** - bigger than most GPUs.
+Standard attention computes **S = Q x K^T**. That's an N x N matrix per attention head. In FP16, at N=4K it takes 32 MB. At N=128K it takes **32 GB**, bigger than most GPUs.
 
-The naive algorithm writes the full matrix to HBM, reads it back, applies softmax, writes again, reads again, multiplies by V. Four HBM round trips for a matrix that exists only to be immediately consumed.
+The naive algorithm writes the full matrix to HBM, reads it back, applies softmax, writes again, reads again, multiplies by V. Four HBM trips (two writes, two reads) for a matrix that the next step reads once and throws away.
 
 <div class="diag">
 <svg viewBox="0 0 760 230" xmlns="http://www.w3.org/2000/svg">
@@ -405,23 +388,23 @@ Never build the full matrix. Instead:
 
 - **Tile** Q, K, V into blocks that fit in SRAM
 - For each Q block, iterate over K, V blocks. Compute attention scores in SRAM, never writing the intermediate matrix to HBM
-- **Online softmax** keeps running statistics so softmax computes correctly as blocks arrive. Exact result, not approximate
+- **Online softmax** keeps running statistics so softmax computes correctly as blocks arrive. The result is exact
 
 <div class="inf-card" style="border-color: var(--inf-green);">
-<strong>net effect:</strong> O(N^2) memory drops to O(N). Same exact output. Way fewer memory trips. At long context, this is "works" vs "OOM crash."
+<strong>net effect:</strong> O(N^2) memory drops to O(N). Same exact output. Way fewer memory trips. At long context, this is "works" vs "out-of-memory (OOM) crash."
 </div>
 
-Automatically enabled in vLLM, SGLang, and PyTorch's `scaled_dot_product_attention`. You don't configure it.
+vLLM and SGLang (serving engines, [section 7](#7-vllms-superpowers)) and PyTorch's `scaled_dot_product_attention` turn it on by default. You don't configure it.
 
 ---
 
 ## 7. vLLM's superpowers
 
 <div class="inf-gloss">
-<strong>what's vLLM?</strong> The most popular open-source LLM serving engine. Nginx for language models - point it at a model, get a high-throughput inference server. SGLang and TGI are alternatives. All bundle the four optimizations below.
+<strong>what's vLLM?</strong> The most popular open-source LLM serving engine. Nginx for language models: point it at a model, get a high-throughput inference server. SGLang and TGI (Hugging Face's Text Generation Inference) are alternatives. All bundle the four optimizations below.
 </div>
 
-Together these four give 5-10x throughput over a naive HuggingFace `.generate()` loop. All configurable, and at scale you'll tune them.
+Together these four give 5-10x throughput over a naive Hugging Face `.generate()` loop. All configurable, and at scale you'll tune them.
 
 ### 7.1 - PagedAttention (OS virtual memory for the KV cache)
 
@@ -454,12 +437,12 @@ If you've taken an OS class, you know this story:
 <div class="diag-caption">PagedAttention: a block table maps logical positions to scattered physical blocks. Shared prefixes use copy-on-write.</div>
 </div>
 
-- Split VRAM into fixed-size **blocks** (16 tokens each)
+- Split VRAM into fixed-size **blocks** (16 tokens each by default)
 - Allocate on demand as the sequence grows
-- Block table maps logical positions to scattered physical blocks (just like OS page tables)
-- **Copy-on-write**: two requests share a system prompt? Same physical blocks. Fork only when they diverge.
+- Block table maps logical positions to scattered physical blocks (like OS page tables)
+- With **copy-on-write**, two requests that share a system prompt share the same physical blocks. vLLM forks a block only when they diverge.
 
-This is vLLM's whole reason for existing. On by default. Explains why it packs 2-3x more requests per GPU than a naive setup.
+PagedAttention is vLLM's whole reason for existing. It is on by default. It explains why vLLM packs 2-3x more requests per GPU than a naive setup.
 
 ### 7.2 - continuous batching
 
@@ -493,10 +476,10 @@ Static batching: collect N requests, pad to same length, process as one batch, r
 <div class="diag-caption">Static batching wastes GPU cycles on padding. Continuous batching keeps the batch full.</div>
 </div>
 
-**Continuous batching**: at every decode step, check if any request finished. If so, evict it and slot in a new request from the queue. Batch stays full. GPU stays busy.
+**Continuous batching** checks at every decode step if any request finished. If one did, the scheduler evicts it and slots in a new request from the queue. Batch stays full. GPU stays busy.
 
 <div class="inf-insight">
-<strong>SWE analogy:</strong> Static batching = thread-per-request server waiting for the slowest connection. Continuous batching = event loop. Admit new work as soon as a slot opens.
+<strong>software engineering (SWE) analogy:</strong> Static batching = thread-per-request server waiting for the slowest connection. Continuous batching = event loop. Admit new work as soon as a slot opens.
 </div>
 
 Watch it run. Eleven requests arrive over time; the scheduler admits up to 6 at once into the KV cache. Prefill is one step, decode is many.
@@ -509,9 +492,9 @@ On by default. You don't configure it; you benefit from it.
 
 ### 7.3 - chunked prefill
 
-Even with continuous batching: a long prompt enters the queue, its 500ms prefill stalls every decode-phase request in the batch. **Prefill piracy.** Latency spikes for everyone.
+Continuous batching still has a gap. A long prompt enters the queue, and its 500ms prefill stalls every decode-phase request in the batch. Latency spikes for everyone.
 
-**Chunked prefill**: break long prefills into 512-token chunks, interleave decode steps between them. The long prefill still finishes. But no one else's TPOT spikes.
+**Chunked prefill** breaks long prefills into chunks (e.g. 512 tokens) and interleaves decode steps between them. The long prefill still finishes. But no one else's TPOT spikes.
 
 <div class="inf-insight">
 <strong>SWE analogy:</strong> Preemptive scheduling. No single process starves others.
@@ -519,19 +502,19 @@ Even with continuous batching: a long prompt enters the queue, its 500ms prefill
 
 ### 7.4 - prefix caching
 
-Most production traffic shares prefixes: same system prompt, same few-shot examples, same RAG context. Without caching, every request recomputes KV for the shared prefix. Thousands of tokens of duplicate work.
+Most production traffic shares prefixes: same system prompt, same few-shot examples, same [RAG](/blog/rag) (retrieval-augmented generation) context. Without caching, every request recomputes KV for the shared prefix. Thousands of tokens of duplicate work.
 
-**Automatic prefix caching**: store KV blocks keyed by token content. New requests with matching prefix reuse cached blocks, skip that portion of prefill. TTFT drops to near-zero for the shared part.
+**Automatic prefix caching** stores KV blocks keyed by token content. New requests with a matching prefix reuse the cached blocks and skip that part of prefill. TTFT drops to near-zero for the shared part.
 
 ```python
-# turn on all four in vLLM
+# all four optimizations in vLLM
 from vllm import LLM, SamplingParams
 
 llm = LLM(
     model="Qwen/Qwen3-8B-AWQ",
     quantization="awq",
     enable_prefix_caching=True,    # 7.4 - reuse shared prefixes
-    enable_chunked_prefill=True,   # 7.3 - no more prefill piracy
+    enable_chunked_prefill=True,   # 7.3 - long prompts stop stalling decode
     max_model_len=4096,
     gpu_memory_utilization=0.90,
     # PagedAttention (7.1) and continuous batching (7.2) are always on
@@ -546,18 +529,18 @@ Three flag flips. ~5x over raw `.generate()`. These are table stakes.
 
 ### why it works
 
-Weights default to FP16/BF16 - 16 bits per number. A 70B model = 70 billion x 2 bytes = **140 GB**.
+Weights default to FP16/BF16 (two 16-bit float formats): 16 bits per number. A 70B model = 70 billion x 2 bytes = **140 GB**.
 
 Quantization: store those numbers in fewer bits. INT4 = 4 bits = 35 GB for the same model. 4x less memory, 4x less bandwidth consumed during decode.
 
 Decode is memory-bound. Read 4x less from HBM = up to 4x faster generation. That's it.
 
 <div class="inf-insight">
-<strong>won't quality crash?</strong> No - up to a point. Weights have redundancy. 8-bit loses < 1%. 4-bit loses ~5%. Below 4-bit, the model breaks.
+<strong>won't quality crash?</strong> No, up to a point. Weights have redundancy. 8-bit loses < 1%. 4-bit loses ~5%. Below 4-bit, the model breaks.
 </div>
 
 <div class="inf-gloss">
-<strong>how is quality measured?</strong> <strong>Perplexity</strong> - how "surprised" the model is by held-out text. Lower = better. 5% increase is invisible to users.
+<strong>how is quality measured?</strong> <strong>Perplexity</strong> measures how "surprised" the model is by held-out text. Lower = better. A 5% increase is invisible to users.
 </div>
 
 ### how it works
@@ -575,12 +558,12 @@ The rounding introduces error, but it's tiny per-weight and averages out across 
 
 ### the outlier problem
 
-Symmetric quantization works well for vision models (ResNet quantizes to INT8 with zero quality loss). Transformers are harder.
+Symmetric quantization works well for vision models (ResNet quantizes to INT8 with near-zero quality loss). Transformers are harder.
 
 The problem: ~0.1% of activation dimensions produce values 10-100x larger than the rest. When you compute the scale factor, those outliers stretch the integer range. Every non-outlier value gets squeezed into a tiny band and loses precision. One extreme value ruins thousands of normal values.
 
 <div class="inf-insight">
-<strong>example:</strong> your activations range from [-1, 1] except one dimension hits 50. The scale maps [-127, 127] to [-50, 50]. Your [-1, 1] values now occupy just 2-3 integer bins instead of 254. Most of your information is gone.
+<strong>example:</strong> your activations range from [-1, 1] except one dimension hits 50. The scale maps [-127, 127] to [-50, 50]. Your [-1, 1] values now land on 7 integer levels (-3 to 3) instead of 255. Most of your information is gone.
 </div>
 
 This is why naive per-tensor INT8 fails for large language models and why the techniques below exist.
@@ -589,17 +572,17 @@ This is why naive per-tensor INT8 fails for large language models and why the te
 
 Two paths to a quantized model:
 
-**Post-Training Quantization (PTQ)**: train in FP16, quantize after. Fast, cheap, no retraining. This is what you'll use 99% of the time. The catch: needs careful handling of outliers.
+**Post-Training Quantization (PTQ)** means you train in FP16 and quantize after. Fast, cheap, no retraining. This is what you'll use 99% of the time. The catch: it needs careful handling of outliers.
 
-**Quantization-Aware Training (QAT)**: train with fake-quantized weights so the model learns to tolerate rounding error. More accurate at extreme compression (2-3 bit), but requires full training runs. Rarely worth it unless you're pushing below 4-bit.
+**Quantization-Aware Training (QAT)** trains with fake-quantized weights so the model learns to tolerate rounding error. More accurate at extreme compression (2-3 bit), but requires full training runs. Rarely worth it unless you're pushing below 4-bit.
 
 ### techniques you'll see on HuggingFace
 
-**GPTQ** - quantizes weights one column at a time, adjusting remaining weights to compensate for each rounding error. Uses the Hessian ($$H \approx X^TX$$, where X is the layer's input activations) to figure out which weights are most sensitive. Gets 4-bit with minimal perplexity loss.
+**GPTQ** quantizes weights one column at a time and adjusts the remaining weights to compensate for each rounding error. It uses the Hessian ($$H \approx X^TX$$, where X is the layer's input activations) to figure out which weights are most sensitive. Gets 4-bit with minimal perplexity loss.
 
-**AWQ** (Activation-Aware Weight Quantization) - instead of treating all weights equally, identifies which weights matter most by looking at activation magnitudes. Protects the ~1% of salient weights, quantizes the rest aggressively. Often slightly better than GPTQ at 4-bit.
+**AWQ** (Activation-Aware Weight Quantization) finds the weights that matter most from activation magnitudes, instead of treating all weights equally. Protects the ~1% of salient weights, quantizes the rest aggressively. Often slightly better than GPTQ at 4-bit.
 
-**SmoothQuant** - solves the outlier problem for W8A8 (both weights AND activations in INT8). Migrates the quantization difficulty from activations to weights: divides activations by a per-channel scale, multiplies weights by the same scale. Activations become smooth (easy to quantize), weights absorb the variance (but weights are easier to quantize anyway).
+**SmoothQuant** solves the outlier problem for W8A8 (both weights AND activations in INT8). Migrates the quantization difficulty from activations to weights: divides activations by a per-channel scale, multiplies weights by the same scale. Activations become smooth (easy to quantize), weights absorb the variance (but weights are easier to quantize anyway).
 
 <div class="inf-card">
 <strong>which to pick:</strong> For 4-bit weight-only: AWQ or GPTQ (AWQ is the current default). For W8A8 (weights + activations): SmoothQuant or FP8. For zero-effort on Hopper GPUs: FP8.
@@ -619,15 +602,11 @@ Two paths to a quantized model:
 ```python
 # FP8 if you have a Hopper GPU
 llm = LLM(
-    model="meta-llama/Llama-3-70B",
+    model="meta-llama/Meta-Llama-3-70B",
     quantization="fp8",            # on-the-fly, no separate model
     kv_cache_dtype="fp8",         # bonus: KV in FP8 too
 )
 ```
-
-<div class="inf-card" style="border-color: var(--inf-green);">
-<strong>first thing to try:</strong> Out of everything in this post, quantization gives the biggest single jump. Try it before anything else.
-</div>
 
 ---
 
@@ -674,7 +653,7 @@ Split each weight matrix across GPUs. Each GPU holds 1/N of every weight. At inf
 ```python
 # vLLM with tensor parallelism
 llm = LLM(
-    model="meta-llama/Llama-3-70B",
+    model="meta-llama/Meta-Llama-3-70B",
     tensor_parallel_size=4,    # split across 4 GPUs in the same node
     gpu_memory_utilization=0.90,
 )
@@ -682,11 +661,11 @@ llm = LLM(
 
 ### the other two (safe to skip)
 
-**Pipeline parallelism (PP)** - split by layers. Point-to-point communication, works across nodes on InfiniBand. Catch: pipeline bubbles. Only matters for 400B+ models.
+**Pipeline parallelism (PP)** splits the model by layers. It uses point-to-point communication and works across nodes on InfiniBand. The catch is pipeline bubbles: GPUs idle while they wait for the previous stage. Only matters for 400B+ models.
 
-**Expert parallelism (EP)** - for MoE models. Distributes experts across GPUs via All-to-All. Skip unless deploying MoE.
+**Expert parallelism (EP)** is for MoE models. It distributes experts across GPUs via All-to-All. Skip unless deploying MoE.
 
-Production combo: `TP=8` within a node + `PP=N` across nodes. For 70B or smaller: just `TP=2` or `TP=4`.
+Production combo: `TP=8` within a node + `PP=N` across nodes. For 70B or smaller: `TP=2` or `TP=4`.
 
 ---
 
@@ -743,41 +722,18 @@ $ vllm serve Qwen/Qwen3-8B-AWQ \
 
 ### streaming
 
-Wait for the full response = user stares at a spinner for 5+ seconds. Stream tokens via **SSE** (Server-Sent Events) instead - server keeps the connection open, pushes tokens as they generate. Text appears word-by-word like ChatGPT.
-
-The SDK handles this with `stream=True`:
-
-```python
-from openai import OpenAI
-
-client = OpenAI(
-    base_url="http://localhost:8000/v1",
-    api_key="dummy",    # vLLM doesn't check, but SDK requires non-empty
-)
-
-stream = client.chat.completions.create(
-    model="Qwen/Qwen3-8B-AWQ",
-    messages=[{"role": "user", "content": "explain CAP theorem"}],
-    stream=True,
-    max_tokens=512,
-)
-
-for chunk in stream:
-    delta = chunk.choices[0].delta.content
-    if delta:
-        print(delta, end="", flush=True)
-```
+Wait for the full response = user stares at a spinner for 5+ seconds. Stream tokens via **SSE** (Server-Sent Events) instead. The server keeps the connection open and pushes tokens as the model generates them. Text appears word-by-word like ChatGPT. In the OpenAI SDK, set `stream=True`.
 
 ### tuning
 
 Two knobs:
 
-- `--max-num-seqs` - max concurrent requests in batch. Higher = more throughput + more KV memory + longer TPOT. Start at 64.
-- `--max-num-batched-tokens` - total tokens per scheduler step. Caps prefill-decode packing.
+- `--max-num-seqs`: max concurrent requests in batch. Higher = more throughput + more KV memory + longer TPOT. Start at 64.
+- `--max-num-batched-tokens`: total tokens per scheduler step. Caps prefill-decode packing.
 
 ### scaling out
 
-One vLLM process saturates one GPU (or TP group). More traffic = more replicas behind a load balancer. Use **least-pending-requests** routing, not round-robin - LLM requests have wildly varying durations.
+One vLLM process saturates one GPU (or TP group). More traffic = more replicas behind a load balancer. Use **least-pending-requests** routing instead of round-robin, because LLM request durations vary a lot.
 
 <div class="inf-card" style="border-color: var(--inf-blue);">
 <strong>shipping checklist:</strong><br>
@@ -794,13 +750,13 @@ One vLLM process saturates one GPU (or TP group). More traffic = more replicas b
 Latency bad. Throughput bad. Bill bad. Where to start? This order:
 
 <div class="inf-card">
-<strong>0. Profile first.</strong> Bottleneck might be tokenization, queuing, or network - not the model. <code>torch.profiler</code> or NSight Systems before touching anything.<br><br>
+<strong>0. Profile first.</strong> The bottleneck might be tokenization, queuing, or network instead of the model. <code>torch.profiler</code> or Nsight Systems before touching anything.<br><br>
 <strong>1. Switch to vLLM/SGLang.</strong> If you're on raw <code>.generate()</code>, this alone is 5-10x.<br><br>
 <strong>2. Quantize.</strong> AWQ 4-bit or FP8. Biggest single jump.<br><br>
 <strong>3. Prefix caching + chunked prefill.</strong> Free wins for shared system prompts.<br><br>
 <strong>4. Right-size GPU count.</strong> Smallest TP that fits. <code>TP=2</code> beats <code>TP=4</code>.<br><br>
-<strong>5. KV cache quantization.</strong> <code>kv_cache_dtype="fp8"</code> - doubles effective batch size.<br><br>
-<strong>6. Speculative decoding.</strong> 2-3x for predictable outputs. Skip for creative generation.<br><br>
+<strong>5. KV cache quantization.</strong> <code>kv_cache_dtype="fp8"</code> doubles effective batch size.<br><br>
+<strong>6. Speculative decoding.</strong> A small draft model guesses several tokens, and the big model checks them in one forward pass (<a href="/blog/how-chatgpt-works#speculative-decoding">how it works</a>). 2-3x for predictable outputs. Skip for creative generation.<br><br>
 <strong>7. Disaggregate prefill/decode.</strong> Different GPU pools per phase. Worth it at 100+ GPUs.
 </div>
 

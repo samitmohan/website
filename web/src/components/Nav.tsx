@@ -16,15 +16,10 @@ function active(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
-/**
- * Pill nav with liquid highlights. Two ink blobs, one on the current page and
- * one following the pointer, run through a blur + alpha-threshold filter, so
- * they stretch and melt into each other. Only same-coloured shapes go through
- * the filter: mixing in the pale base pill leaves grey halos at the threshold.
- */
+/** Pill nav: a soft grey pill, the current page an ink-filled chip. */
 export function Nav() {
   const pathname = usePathname();
-  const [hover, setHover] = useState<string | null>(null);
+  const [hover, setHover] = useState(false);
   const [tucked, setTucked] = useState(false);
 
   // Out of the way while reading down the page, back the moment you scroll up.
@@ -45,50 +40,29 @@ export function Nav() {
       className="fixed inset-x-0 top-5 z-50 flex justify-center px-4 transition-transform duration-300 ease-[cubic-bezier(0,0,.2,1)]"
       style={{ transform: tucked && !hover ? "translateY(-160%)" : undefined }}
       onFocusCapture={() => setTucked(false)}
+      onPointerEnter={() => setHover(true)}
+      onPointerLeave={() => setHover(false)}
       data-no-theme
     >
-      <svg width="0" height="0" className="absolute" aria-hidden>
-        <filter id="goo">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b" />
-          <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 30 -11.5" />
-        </filter>
-      </svg>
-      <div className="relative" onPointerLeave={() => setHover(null)}>
-        <div aria-hidden className="absolute inset-y-1 inset-x-0 rounded-full bg-surface" />
-        <ul aria-hidden className="absolute -inset-2 flex p-2" style={{ filter: "url(#goo)" }}>
-          {ITEMS.map((it) => (
-            <li key={it.href} className="relative flex-1">
-              {/* Each item owns a blob that grows in when it is current or hovered.
-                  Two growing and shrinking side by side is what reads as liquid. */}
-              <span
-                className="absolute inset-y-0.5 inset-x-0.5 rounded-full bg-ink transition-[scale,opacity] duration-300 ease-[cubic-bezier(.16,1,.3,1)]"
-                style={{
-                  scale: active(pathname, it.href) ? "1 1.12" : hover === it.href ? "1" : "0.55",
-                  opacity: active(pathname, it.href) || hover === it.href ? 1 : 0,
-                }}
-              />
+      <ul className="nav-pill flex rounded-full bg-[color-mix(in_srgb,var(--accent)_12%,var(--bg))] p-1">
+        {ITEMS.map((it) => {
+          const on = active(pathname, it.href);
+          return (
+            <li key={it.href}>
+              <Link
+                href={it.href}
+                prefetch={false}
+                aria-current={on ? "page" : undefined}
+                className={`nav-item block rounded-full px-3 py-1.5 text-center text-[13px] transition-colors sm:px-4 ${
+                  on ? "bg-accent text-bg" : "text-body hover:text-ink"
+                }`}
+              >
+                {it.label}
+              </Link>
             </li>
-          ))}
-        </ul>
-        <ul className="relative flex">
-          {ITEMS.map((it) => {
-            const on = active(pathname, it.href);
-            return (
-              <li key={it.href} className="flex-1" onPointerEnter={() => setHover(it.href)}>
-                <Link
-                  href={it.href}
-                  aria-current={on ? "page" : undefined}
-                  className={`block px-3 py-2 text-center text-[13px] transition-colors sm:px-4 ${
-                    on || hover === it.href ? "text-bg" : "text-body"
-                  }`}
-                >
-                  {it.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+          );
+        })}
+      </ul>
     </nav>
   );
 }

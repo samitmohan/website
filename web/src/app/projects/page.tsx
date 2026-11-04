@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { Page } from "@/components/Page";
 import { ProjectBoard, type BoardProject } from "@/components/ProjectBoard";
-import { Reveal } from "@/components/Reveal";
 import { PROJECTS } from "@/config/projects";
 import { getPost } from "@/lib/blog";
 import { inlineSvg } from "@/lib/inline-svg";
+import { alternates } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Projects",
-  description: "Things built from scratch to understand them: a small GPT, an autograd engine, YOLO, a coding agent, and more.",
-  alternates: { canonical: "/projects" },
+  description: "Things I built to understand them: a small GPT, an autograd engine, YOLO, a coding agent, and more.",
+  alternates: alternates("/projects"),
   openGraph: { images: ["/og/projects.png"] },
 };
 
@@ -32,12 +32,12 @@ export default function Projects() {
   }));
   return (
     <Page wide>
-      <Reveal slot={0} as="header" className="mx-auto max-w-[620px]">
-        <h1 className="text-[22px]">Projects</h1>
-      </Reveal>
-      <Reveal slot={2} className="mt-10">
+      <header className="mx-auto max-w-[620px]">
+        <h1 className="page-title">Projects</h1>
+      </header>
+      <div className="mt-10">
         <ProjectBoard projects={projects} />
-      </Reveal>
+      </div>
     </Page>
   );
 }

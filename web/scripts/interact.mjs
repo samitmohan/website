@@ -263,23 +263,19 @@ await check("footer garden grows under the pointer and clears", async (page) => 
   return `${sticker} -> ${grown} -> ${cleared}`;
 });
 
-await check("first visit is dark; the double-click note shows and retires after a flip", async (page) => {
+await check("first visit is light; double-click flips to dark and it survives a reload", async (page) => {
   await page.goto(base + "/about");
   const theme = () => page.getAttribute("html", "data-theme");
-  expect((await theme()) === "dark", `first visit on a light-mode OS got ${await theme()}`);
-  const note = page.getByText("double-click anywhere to flip black and white");
+  expect((await theme()) === "light", `first visit on a dark-mode OS got ${await theme()}`);
   await page.waitForTimeout(400);
-  const shown = await note.evaluate((el) => +getComputedStyle(el).opacity);
-  expect(shown === 1, `note opacity ${shown} on a first visit`);
   await page.mouse.dblclick(1200, 300);
   await page.waitForTimeout(900);
-  expect((await theme()) === "light", "double-click did not flip to light");
+  expect((await theme()) === "dark", "double-click did not flip to dark");
   await page.reload();
   await page.waitForTimeout(400);
-  const after = await note.evaluate((el) => +getComputedStyle(el).opacity);
-  expect(after === 0 && (await theme()) === "light", `after a flip: note ${after}, theme ${await theme()}`);
-  return "dark -> light, note retired";
-}, { colorScheme: "light" });
+  expect((await theme()) === "dark", `after a reload: theme ${await theme()}`);
+  return "light -> dark, kept";
+}, { colorScheme: "dark" });
 
 await check("interviews: noindex, search and level filter narrow the list, a question link opens it", async (page) => {
   await page.goto(base + "/interviews");
@@ -326,29 +322,35 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
 await check("default accent is frank ocean's head; choosing crimson sticks after a reload", async (page) => {
   await page.goto(base + "/about");
   const state = () => page.evaluate(() => [document.documentElement.dataset.accent ?? "none", getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()]);
-  const [attr, dark] = await state();
-  expect(attr === "blonde" && dark === "#b9e85c", `first visit: data-accent ${attr}, accent ${dark}`);
-  await page.getByRole("button", { name: "colour and light switches" }).click();
-  await page.waitForTimeout(600);
+  const [attr, light] = await state();
+  expect(attr === "blonde" && light === "#4b6d00", `first visit: data-accent ${attr}, accent ${light}`);
   const checked = await page.getByRole("radio", { name: "site colour: frank ocean's head" }).getAttribute("aria-checked");
   expect(checked === "true", `wheel shows frank ocean's head checked: ${checked}`);
   await page.getByRole("button", { name: "switch light and dark" }).click();
   await page.waitForTimeout(800);
-  const [, light] = await state();
-  expect(light === "#4b6d00", `light-mode accent ${light}`);
+  const [, dark] = await state();
+  expect(dark === "#b9e85c", `dark-mode accent ${dark}`);
   await page.getByRole("radio", { name: "site colour: crimson red" }).click();
   await page.reload();
   const [after, red] = await state();
-  expect(after === "none" && red === "#c8102e", `after choosing crimson and reloading: data-accent ${after}, accent ${red}`);
-  return `blonde ${dark} dark / ${light} light; crimson kept as ${red}`;
+  expect(after === "none" && red === "#ff4d6d", `after choosing crimson and reloading: data-accent ${after}, accent ${red}`);
+  return `blonde ${light} light / ${dark} dark; crimson kept as ${red}`;
 });
 
-await check("left rail: a colour changes the accent and it survives a reload", async (page) => {
+await check("phone: the corner knob fans the colours out and one sticks after a reload", async (page) => {
+  await page.goto(base + "/about");
+  await page.getByRole("button", { name: "colour and light switches" }).click();
+  await page.waitForTimeout(600);
+  await page.getByRole("radio", { name: "site colour: ubuntu purple" }).click();
+  await page.reload();
+  expect((await page.getAttribute("html", "data-accent")) === "ubuntu", "accent not restored on reload");
+  return "ubuntu kept";
+}, { viewport: { width: 390, height: 844 } });
+
+await check("left rail: a crayon changes the accent and it survives a reload", async (page) => {
   await page.goto(base + "/about");
   const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
   const before = await accent();
-  await page.getByRole("button", { name: "colour and light switches" }).click();
-  await page.waitForTimeout(600);
   await page.getByRole("radio", { name: "site colour: light green" }).click();
   const after = await accent();
   expect(after !== before, `accent stayed ${before}`);
@@ -386,16 +388,12 @@ await check("things I like cards are the post's own bullets", async (page) => {
   return `${seen.size}/${bullets} cards, all verbatim`;
 });
 
-await check(
-  "reduced motion shows the finished bio immediately",
-  async (page) => {
-    await page.goto(base + "/");
-    await page.waitForTimeout(300);
-    const typed = await page.locator("p span[aria-hidden].absolute").first().innerText();
-    expect(typed.includes("300 cameras 24/7."), `bio not finished: "${typed}"`);
-  },
-  { reducedMotion: "reduce" },
-);
+await check("bio is plain text on first paint, no typing animation", async (page) => {
+  await page.goto(base + "/");
+  const bio = await page.locator("header p").first().innerText();
+  expect(bio.includes("300 cameras 24/7."), `bio: "${bio}"`);
+  return bio;
+});
 
 await browser.close();
 process.exit(failed ? 1 : 0);

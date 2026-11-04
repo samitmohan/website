@@ -38,7 +38,7 @@ export function GET() {
     <title>Samit Mohan</title>
     <link>${BASE}/blog</link>
     <atom:link href="${BASE}/blog/rss.xml" rel="self" type="application/rss+xml" />
-    <description>Posts by Samit Mohan: ML, computer vision, from-scratch builds.</description>
+    <description>Posts by Samit Mohan: ML, computer vision, and the maths underneath.</description>
     <language>en-us</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
 ${items}

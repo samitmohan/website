@@ -58,6 +58,11 @@
     content around, or adding new voice/style material (e.g. George Hotz
     style openings) is suggested first and applied only after Samit approves.
   </constraint>
+  <constraint added="2026-10-22">
+    Declined content moves; do not do or re-suggest them: cutting the Python
+    tricks post, merging nn into math, shrinking interview Q5 to a link,
+    reordering FEATURED in src/content/site.ts.
+  </constraint>
   <constraint added="2026-10-19">
     Facts: beltech.ai runs inference on 300 cameras for 24/7 surveillance and
     monitoring. Not 60k.
@@ -67,12 +72,40 @@
     themselves. No sign-off text in the footer.
   </constraint>
   <constraint added="2026-10-19">
-    Buttons and link-chips are soft grey filled chips (ink-filled when
-    selected). No outlined oval buttons.
+    Buttons and link-chips are soft grey filled chips (accent-filled when
+    selected, as of 2026-11-04). No outlined oval buttons.
   </constraint>
   <constraint added="2026-10-19">
     Personal posts look exactly like technical posts: same background, fonts
     and colours. Only the tab differs.
+  </constraint>
+  <constraint added="2026-11-04">
+    Light paper is the default theme; dark stays one double-click away.
+    Amends direction A: no blur-in reveals or entrance animations on text
+    blocks. Retired as AI-template chrome, do not bring back: fixed grid
+    lines, goo nav hover, typed-text bio, ticking footer clock, frosted
+    backdrop-blur modals, 22-28px radii with soft two-layer shadows, the
+    blue/purple glow on the PS2 gallery. Colour and hand-made marks (crayon,
+    riso, doodles) live in the chrome; post body typography stays calm.
+  </constraint>
+  <constraint added="2026-11-04">
+    The crayon box is the chosen hand-made look; wax, riso and doodle looks were
+    previewed and rejected. Section heads, the nav chip and .chip tints use the
+    theme accent; list rows carry eight fixed crayon marks through the #wax
+    filter in layout.tsx. `node scripts/contrast.mjs` must pass after any token
+    or accent change. "From scratch" appears once in visible copy (the bio).
+  </constraint>
+  <constraint added="2026-11-04">
+    Type: Schibsted Grotesk (UI, --font-sans), Gloock (display, --font-serif),
+    Spline Sans Mono (--font-mono), and Newsreader 18px for post body text only
+    (.prose, --font-reading). Inter Tight, Instrument Serif and Geist Mono are
+    retired as template defaults.
+  </constraint>
+  <constraint added="2026-11-04">
+    Page and post titles use `.page-title` (Gloock 40px with one wax accent
+    stroke). Gloock has one face: never pair font-serif with italic or bold.
+    Post-list links that leave the page use prefetch={false}; Next's default
+    prefetch pulled 460-540 KB of unused payload into / and /blog.
   </constraint>
 </user-constraints>
 
