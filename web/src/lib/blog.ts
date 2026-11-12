@@ -13,7 +13,6 @@ export interface PostMeta {
   readingTime: number;
   tags: string[];
   thumbnail?: string;
-  hidden: boolean;
 }
 
 export interface Post extends PostMeta {
@@ -39,7 +38,8 @@ function fileToDate(filename: string): string {
  * posts that matter most. A `\frac{\partial L}{\partial w}` is one glance, not
  * six words, and a 40-line code block is not 200 words of reading. Measured
  * after stripping: math 59 -> 35, microGPT 58 -> 22, how-chatgpt-works 49 -> 40.
- * The long ones are still long; they are no longer wrong.
+ * The long ones are still long; they are no longer wrong. A post whose page is not its markdown body (the
+ * minitorch paper) gives its measured `minutes` in the frontmatter instead.
  */
 function readingTime(content: string): number {
   const prose = content
@@ -67,7 +67,7 @@ function formatDate(raw: string): string {
   });
 }
 
-// Read + normalize every published post (both public and hidden).
+// Read + normalize every published post.
 function readAllPosts() {
   const files = fs.readdirSync(POSTS_DIR).filter((f) =>
     f.match(/\.(md|markdown)$/)
@@ -86,10 +86,9 @@ function readAllPosts() {
         date: dateStr,
         description: (data.description as string) || "",
         math: Boolean(data.math) || hasDisplayMath(content),
-        readingTime: readingTime(content),
+        readingTime: Number(data.minutes) || readingTime(content),
         tags: Array.isArray(data.tags) ? (data.tags as string[]) : [],
         thumbnail: (data.thumbnail as string) || undefined,
-        hidden: data.hidden === true,
         published: data.published !== false,
       };
     })
@@ -97,19 +96,8 @@ function readAllPosts() {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-// Technical posts: everything without `hidden: true`. The /blog tab.
+// Every published post, newest first. Feeds the blog, RSS, the sitemap and llms.txt.
 export function getAllPosts(): PostMeta[] {
-  return readAllPosts().filter((p) => !p.hidden);
-}
-
-// Personal posts: `hidden: true` in frontmatter, a holdover from when they were
-// the unlisted /fun section. The /blog/personal tab.
-export function getPersonalPosts(): PostMeta[] {
-  return readAllPosts().filter((p) => p.hidden);
-}
-
-// Both tabs, newest first. Feeds RSS, the sitemap and llms.txt.
-export function getEveryPost(): PostMeta[] {
   return readAllPosts();
 }
 
@@ -147,10 +135,9 @@ export function getPost(slug: string): Post | null {
     date: dateStr,
     description: (data.description as string) || "",
     math: Boolean(data.math) || hasDisplayMath(content),
-    readingTime: readingTime(content),
+    readingTime: Number(data.minutes) || readingTime(content),
     tags: Array.isArray(data.tags) ? (data.tags as string[]) : [],
     thumbnail: (data.thumbnail as string) || undefined,
-    hidden: data.hidden === true,
     content: preprocessContent(content),
   };
 }

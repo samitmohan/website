@@ -28,7 +28,7 @@ const vars = (s) => Object.fromEntries([...s.matchAll(/--([\w-]+):\s*(#[0-9a-fA-
 const light = vars(block(":root"));
 const dark = { ...light, ...vars(block(':root[data-theme="dark"]')) };
 const themes = { crimson: [light, dark] };
-for (const id of ["light-green", "ubuntu", "vader", "blonde"]) {
+for (const id of ["swag-blue", "ubuntu", "vader", "blonde"]) {
   themes[id] = [{ ...light, ...vars(block(`:root[data-accent="${id}"]`)) }, { ...dark, ...vars(block(`:root[data-accent="${id}"][data-theme="dark"]`)) }];
 }
 
@@ -61,8 +61,5 @@ for (const [id, [l, d]] of Object.entries(themes)) {
   check(`${id} light: accent badge`, l.accent, mix(l.accent, 0.08, l.bg));
   check(`${id} dark: accent badge`, d.accent, mix(d.accent, 0.08, d.bg));
 }
-// Vader's section heads borrow the tomato crayon (its accent is ink).
-check("vader light: tomato heading on paper", "#b3321f", themes.vader[0].bg);
-check("vader dark: tomato heading on paper", "#ff7a66", themes.vader[1].bg);
 console.log(`${n - bad}/${n} ok`);
 process.exit(bad ? 1 : 0);

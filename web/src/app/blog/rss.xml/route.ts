@@ -1,4 +1,4 @@
-import { getEveryPost } from "@/lib/blog";
+import { getAllPosts } from "@/lib/blog";
 
 export const dynamic = "force-static";
 
@@ -14,7 +14,7 @@ function escape(s: string): string {
 }
 
 export function GET() {
-  const posts = getEveryPost();
+  const posts = getAllPosts();
 
   const items = posts
     .map((post) => {

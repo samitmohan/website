@@ -1,13 +1,13 @@
-import { getEveryPost } from "@/lib/blog";
+import { getAllPosts } from "@/lib/blog";
 
 export const dynamic = "force-static";
 
 const BASE = "https://samitmohan.in";
 
 // https://llmstxt.org - a plain-text map of the site for models that fetch it
-// directly. Lists the same posts as RSS and the sitemap: both blog tabs.
+// directly. Lists the same posts as RSS and the sitemap.
 export function GET() {
-  const posts = getEveryPost();
+  const posts = getAllPosts();
 
   const lines = posts.map(
     (post) => `- [${post.title}](${BASE}/blog/${post.slug}): ${post.description ?? ""}`.trimEnd()
@@ -21,8 +21,7 @@ export function GET() {
 - Site: ${BASE}
 - About: ${BASE}/about
 - Projects: ${BASE}/projects
-- Blog: ${BASE}/blog (technical), ${BASE}/blog/personal (personal)
-- Things (things I like, a gallery of trips, top four books, videos, movies and artists): ${BASE}/things
+- Blog: ${BASE}/blog
 - Feed: ${BASE}/blog/rss.xml
 
 ## Posts

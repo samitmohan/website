@@ -149,12 +149,12 @@ export function ConvToy() {
   );
   return (
     <div className="flex w-[250px] flex-col items-center gap-4">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         {grid(IMG, false)}
         <span className="font-mono text-[11px] text-muted">*</span>
-        <div className="grid grid-cols-3 gap-px font-mono text-[8px] text-ink">
+        <div className="grid shrink-0 grid-cols-3 gap-px font-mono text-[11px] leading-none text-ink">
           {KERNELS[k].flat().map((v, i) => (
-            <span key={i} className="grid size-4 place-items-center rounded-[2px] bg-paper">
+            <span key={i} className="grid size-[18px] place-items-center rounded-[2px] bg-paper">
               {Number.isInteger(v) ? v : "⅑"}
             </span>
           ))}

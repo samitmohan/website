@@ -22,7 +22,7 @@ A FLOP is one floating-point operation: one multiply or one add of two decimal n
 
 Total: 6*N* FLOPs per token. Train on *D* tokens and the compute is C ≈ 6ND. Kaplan et al. use this same estimate. Attention adds a term that grows with the context length, but it is small for large models.
 
-<svg viewBox="0 0 560 560" role="img" aria-label="Counting FLOPs: 2 per weight, 2N per token forward, 4N backward, 6N per training token" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 560" role="img" aria-label="Counting FLOPs: 2 per weight, 2N per token forward, 4N backward, 6N per training token" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <defs><marker id="fl-ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1,1 L8,5 L1,9" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.5"/></marker></defs>
   <text x="20" y="28" font-size="15" font-weight="600" fill="currentColor">1 · One weight</text>
   <circle cx="70" cy="80" r="22" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
@@ -104,7 +104,7 @@ Two years later, Hoffmann et al. (2022) found that GPT-3 and other large models 
 
 They tested this with Chinchilla: 70B parameters trained on 1.4T tokens. Chinchilla used the same compute as DeepMind's Gopher (280B parameters, 300B tokens), with 4x fewer parameters and 4x more data. It beat Gopher, GPT-3 (175B), Jurassic-1 (178B) and MT-NLG (530B).
 
-<svg viewBox="0 0 560 410" role="img" aria-label="Parameters and training tokens of large language models: GPT-3, Gopher and others sit far below 20 tokens per parameter, Chinchilla sits on it" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 410" role="img" aria-label="Parameters and training tokens of large language models: GPT-3, Gopher and others sit far below 20 tokens per parameter, Chinchilla sits on it" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <style>
     .sc-a { animation: sc-a 12s infinite; } @keyframes sc-a { 0%, 3% { opacity: 0; } 7%, 95% { opacity: 1; } 100% { opacity: 0; } }
     .sc-b { animation: sc-b 12s infinite; } @keyframes sc-b { 0%, 33% { opacity: 0; } 37%, 95% { opacity: 1; } 100% { opacity: 0; } }
@@ -134,9 +134,9 @@ They tested this with Chinchilla: 70B parameters trained on 1.4T tokens. Chinchi
 The calculator uses C ≈ 6ND from the [FLOPs](#flops) section. For the same C, Kaplan's rule puts more of the budget into parameters. Chinchilla's rule puts more into data.
 
 <style>
-.chinchilla-widget{background:var(--surface);border-radius:12px;padding:20px 24px;margin:24px 0;font-family:inherit;color:var(--ink)}
+.chinchilla-widget{background:var(--surface);border-radius:12px;padding:20px 24px;margin:24px 0;font-family:var(--font-sans);color:var(--ink)}
 .chinchilla-widget h4{margin:0 0 12px;color:var(--ink);font-size:16px}
-.chinchilla-widget p.desc{font-size:13px;color:var(--muted);margin:0 0 16px}
+.chinchilla-widget p.desc{font-size:14px;color:var(--muted);margin:0 0 16px}
 .chinchilla-widget .presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .chinchilla-widget .presets button{background:var(--hairline);color:var(--ink);border:0;border-radius:999px;padding:6px 14px;min-height:32px;cursor:pointer;font-size:13px;font-family:var(--font-mono,monospace);transition:background .15s,color .15s}
 .chinchilla-widget .presets button:hover{background:var(--accent-soft)}

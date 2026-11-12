@@ -4,7 +4,7 @@
   padding: 16px;
   margin: 24px 0;
   background: var(--card, #18181b);
-  font-family: var(--font-jetbrains-mono, ui-monospace, SFMono-Regular, monospace);
+  font-family: var(--font-mono);
   font-size: 12px;
   color: var(--foreground, #e5e7eb);
 }
@@ -47,7 +47,7 @@
   margin-bottom: 14px;
   line-height: 1.55;
   font-size: 13px;
-  font-family: var(--font-space-grotesk, -apple-system, sans-serif);
+  font-family: var(--font-sans);
 }
 #microgpt-stepper .mg-tensors {
   display: flex;
@@ -75,12 +75,12 @@
   padding: 4px 2px;
   text-align: center;
   border-radius: 2px;
-  font-size: 10px;
+  font-size: 11px;
   min-width: 36px;
 }
 #microgpt-stepper .mg-hint {
   color: var(--muted-foreground, #9ca3af);
-  font-size: 10.5px;
+  font-size: 11px;
   font-style: italic;
   margin-top: 2px;
   max-width: 380px;

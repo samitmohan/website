@@ -101,7 +101,7 @@ export function LabCards({ widgets }: { widgets: PostWidget[] }) {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-[17px]">{open.name}</h3>
-                <Link href={`/blog/${open.post}`} className="meta hover:text-accent">
+                <Link prefetch={false} href={`/blog/${open.post}`} className="meta hover:text-accent">
                   from the post →
                 </Link>
               </div>

@@ -56,7 +56,7 @@ We can verify this using `clang -Rpass=loop-vectorize` option: it vectorizes the
 
 The result: Both loops perform the same calculations and have the same O(n³) time complexity, but changing the loop order makes the code 13× faster because it uses memory and the CPU more efficiently.
 
-<svg viewBox="0 0 560 352" role="img" aria-label="Matrix B in row-major memory: the i-j-k loop walks down a column and touches 8 cache lines, the i-k-j loop walks along a row and touches 1" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 352" role="img" aria-label="Matrix B in row-major memory: the i-j-k loop walks down a column and touches 8 cache lines, the i-k-j loop walks along a row and touches 1" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <style>
     .ma-c0 { animation: ma-c0 9s infinite; } @keyframes ma-c0 { 0%, 5% { opacity: 0; } 7%, 95% { opacity: 1; } 100% { opacity: 0; } }
     .ma-c1 { animation: ma-c1 9s infinite; } @keyframes ma-c1 { 0%, 15% { opacity: 0; } 17%, 95% { opacity: 1; } 100% { opacity: 0; } }
@@ -278,7 +278,7 @@ for n in [100, 1_000, 10_000, 100_000, 1_000_000]:
     print(f"n={n:>10,} -> pi = {estimate_pi(n):.6f}")
 ```
 
-<svg viewBox="0 0 560 350" role="img" aria-label="Monte Carlo estimate of pi: random darts in a unit square, the fraction inside the quarter circle times 4 approaches pi" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 350" role="img" aria-label="Monte Carlo estimate of pi: random darts in a unit square, the fraction inside the quarter circle times 4 approaches pi" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <style>
     .mc-b0 { animation: mc-b0 10s infinite; } @keyframes mc-b0 { 0%, 5% { opacity: 0; } 7%, 95% { opacity: 1; } 100% { opacity: 0; } }
     .mc-b1 { animation: mc-b1 10s infinite; } @keyframes mc-b1 { 0%, 27% { opacity: 0; } 29%, 95% { opacity: 1; } 100% { opacity: 0; } }
@@ -334,7 +334,7 @@ If you start from the key press.. #InstantHire
 
 **7. Rendering.** Parse the HTML into a DOM tree and the CSS into a CSSOM. Combine them into a render tree, compute the layout (the position and size of every element), paint pixels, and composite the layers on the GPU. The HTML references more files (JavaScript, images), and the browser fetches them in parallel over the same connection.
 
-<svg viewBox="0 0 560 520" role="img" aria-label="Loading www.google.com: DNS lookup, TCP handshake, TLS 1.3 handshake, HTTP request and response, with times measured from one machine" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 520" role="img" aria-label="Loading www.google.com: DNS lookup, TCP handshake, TLS 1.3 handshake, HTTP request and response, with times measured from one machine" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <style>
     .ns-s0 { animation: ns-s0 12s infinite; } @keyframes ns-s0 { 0%, 4% { opacity: 0; } 6%, 95% { opacity: 1; } 100% { opacity: 0; } }
     .ns-s1 { animation: ns-s1 12s infinite; } @keyframes ns-s1 { 0%, 12% { opacity: 0; } 14%, 95% { opacity: 1; } 100% { opacity: 0; } }
@@ -465,7 +465,7 @@ __global__ void matmul(float* A, float* B, float* C, int N) {
 
 The two outer loops become the thread grid. For N = 4096 that is 16.8 million threads. They don't all run at once: each SM runs as many warps as fit, and the rest wait for a free slot.
 
-<svg viewBox="0 0 560 372" role="img" aria-label="CUDA mapping for matmul: the output C is split into blocks, each block into threads, one thread per output element; the tiled kernel loads tiles of A and B into shared memory" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 372" role="img" aria-label="CUDA mapping for matmul: the output C is split into blocks, each block into threads, one thread per output element; the tiled kernel loads tiles of A and B into shared memory" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <text x="30" y="30" font-size="14" font-weight="600" fill="currentColor">grid of blocks → threads</text>
   <rect x="30" y="50" width="96" height="96" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="2"/>
   <rect x="126" y="50" width="96" height="96" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="2"/>
@@ -602,7 +602,7 @@ $$
 
 At the end, divide O by ℓ. The factor $e^{m - m'}$ fixes the old partial sums whenever a larger score appears. O(N) extra memory instead of O(N²), and far fewer trips to global memory. This is a little overkill for an interview but it's experience agnostic.. I know some companies that tell you to write Flash Attention from scratch.. God bless them candidates.
 
-<svg viewBox="0 0 560 352" role="img" aria-label="Standard attention writes the full N by N score matrix to global memory; Flash Attention streams K and V tiles through shared memory for one block of queries and keeps a running max and sum" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 352" role="img" aria-label="Standard attention writes the full N by N score matrix to global memory; Flash Attention streams K and V tiles through shared memory for one block of queries and keeps a running max and sum" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <style>
     .fa-k0 { animation: fa-k0 10s infinite; } @keyframes fa-k0 { 0%, 5% { opacity: 0; } 7%, 25% { opacity: 1; } 27%, 100% { opacity: 0; } }
     .fa-k1 { animation: fa-k1 10s infinite; } @keyframes fa-k1 { 0%, 27% { opacity: 0; } 29%, 47% { opacity: 1; } 49%, 100% { opacity: 0; } }
@@ -759,7 +759,7 @@ The [MicroGPT post](/blog/microgpt#backward) explains the same `backward()` step
 
 *Every operation builds a DAG node. `backward()` walks the DAG in reverse and multiplies the local gradients by the chain rule.*
 
-<svg viewBox="0 0 560 340" role="img" aria-label="Computational graph for e = a times b plus d with a = 3, b = 4, d = 5. The forward pass builds the nodes left to right. The backward pass starts at e with grad 1 and gives grad 1 to c and d, grad 4 to a and grad 3 to b" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 340" role="img" aria-label="Computational graph for e = a times b plus d with a = 3, b = 4, d = 5. The forward pass builds the nodes left to right. The backward pass starts at e with grad 1 and gives grad 1 to c and d, grad 4 to a and grad 3 to b" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <style>
     .cg-n0 { animation: cg-n0 10s infinite; } @keyframes cg-n0 { 0%, 2% { opacity: 0; } 4%, 95% { opacity: 1; } 100% { opacity: 0; } }
     .cg-n1 { animation: cg-n1 10s infinite; } @keyframes cg-n1 { 0%, 12% { opacity: 0; } 14%, 95% { opacity: 1; } 100% { opacity: 0; } }

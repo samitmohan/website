@@ -20,16 +20,20 @@
     dark mode and double-click theme switch. Borrow patterns from those
     sites, never their copy, assets or code.
   </constraint>
-  <constraint added="2026-10-19">
-    Blog has two tabs: technical (/blog) and personal (/blog/personal,
-    frontmatter `hidden: true`). /fun is retired and redirects there.
+  <constraint added="2026-11-12">
+    samitmohan.in is a work portfolio only (supersedes the 2026-10-19 two-tab
+    blog). Personal content (Things, the trip gallery, #Top4, things-i-like,
+    week-in-bombay, week-in-goa) lives in the samitmohan.github.io repo under
+    site/, served at samitmohan.github.io. Neither site links to the other.
+    Old personal URLs here (/things, /blog/personal, /fun, the three post
+    slugs, fun.samitmohan.in) redirect there from vercel.json. Do not add
+    personal pages, posts or photos back to this repo.
   </constraint>
   <constraint added="2026-10-19">
     Never invent personal content (likes, captions, lists, facts about Samit).
     Text shown as his must come from his own sources: posts, the about copy,
     or what he says in conversation. Stand-ins are allowed only when marked
-    `placeholder: true` in the data. The things-I-like captions are read
-    straight from the bullets of content/posts/2025-01-01-things-i-like.md.
+    `placeholder: true` in the data.
   </constraint>
   <constraint added="2026-10-20">
     Technical post prose (content/posts) follows ASD-STE100 Simplified
@@ -75,10 +79,6 @@
     Buttons and link-chips are soft grey filled chips (accent-filled when
     selected, as of 2026-11-04). No outlined oval buttons.
   </constraint>
-  <constraint added="2026-10-19">
-    Personal posts look exactly like technical posts: same background, fonts
-    and colours. Only the tab differs.
-  </constraint>
   <constraint added="2026-11-04">
     Light paper is the default theme; dark stays one double-click away.
     Amends direction A: no blur-in reveals or entrance animations on text
@@ -91,21 +91,47 @@
   <constraint added="2026-11-04">
     The crayon box is the chosen hand-made look; wax, riso and doodle looks were
     previewed and rejected. Section heads, the nav chip and .chip tints use the
-    theme accent; list rows carry eight fixed crayon marks through the #wax
+    theme accent (vader's heads are its black accent, not the tomato crayon: Samit, 2026-11-06); list rows carry eight fixed crayon marks through the #wax
     filter in layout.tsx. `node scripts/contrast.mjs` must pass after any token
-    or accent change. "From scratch" appears once in visible copy (the bio).
+    or accent change. "From scratch" stays out of the site's own copy; the home bio line that carried it
+    was removed (Samit, 2026-11-06), and the home header is now the intro line alone.
+  </constraint>
+  <constraint added="2026-11-06">
+    Type, site-wide (Samit: "keep the font that was originally there in my minitorch research blog across my website";
+    supersedes the 2026-11-04 Schibsted/Gloock/Spline/Newsreader set): Source Sans 3 for text, titles and UI, and
+    JetBrains Mono for code and meta, both through next/font in layout.tsx. --font-sans, --font-serif and
+    --font-reading all point at Source Sans 3; post body text is 17px/1.6; titles are bold. The OG cards use the
+    same face from scripts/fonts. Inter Tight, Instrument Serif and Geist Mono stay retired as template defaults.
   </constraint>
   <constraint added="2026-11-04">
-    Type: Schibsted Grotesk (UI, --font-sans), Gloock (display, --font-serif),
-    Spline Sans Mono (--font-mono), and Newsreader 18px for post body text only
-    (.prose, --font-reading). Inter Tight, Instrument Serif and Geist Mono are
-    retired as template defaults.
+    Page and post titles use `.page-title` (40px bold, no underline or accent stroke under it; removed 2026-11-04).
+    Links to posts never prefetch (prefetch={false}): a post's payload is 0.1-1 MB, and Next's default prefetch pulled
+    every linked post into the page. `node scripts/perf.mjs` fails on any post fetched without a click.
   </constraint>
-  <constraint added="2026-11-04">
-    Page and post titles use `.page-title` (Gloock 40px with one wax accent
-    stroke). Gloock has one face: never pair font-serif with italic or bold.
-    Post-list links that leave the page use prefetch={false}; Next's default
-    prefetch pulled 460-540 KB of unused payload into / and /blog.
+  <constraint added="2026-11-06">
+    No reading-progress bar on posts (Samit: "i dont like that; remove"). Retired like the chrome in the 2026-11-04
+    constraint above; do not bring it back.
+  </constraint>
+  <constraint added="2026-11-06">
+    /blog/minitorch is the minitorch paper, not a markdown post: src/app/blog/minitorch/page.tsx renders
+    src/paper/minitorch (a port of minitorch's ui/src) inside PostShell, the frame every markdown post uses;
+    content/posts/*-minitorch.md holds only its title, date, description and measured `minutes`. Samit decided
+    (2026-11-06, superseding the same day's "keep the paper's own look"): the paper keeps its structure (abstract,
+    numbered sections titled as questions, numbered figures and tables, references, appendix) and its prose as written
+    ("I dont want u to rewrite it my blog style", so ASD-STE100 does not apply to it), and wears the site's type,
+    colours, post header, contents rail and dark mode. Other posts keep their own form; they do not take the paper's
+    structure. Chart data colours are paper.css's --c-* in both themes, checked with the dataviz validator. The
+    figures that called a server replay responses recorded from it; refresh the data with minitorch's
+    scripts/record_replays.py and scripts/export_paper.py, then check with `node scripts/paper.mjs http://localhost:3211`.
+  </constraint>
+  <constraint added="2026-11-12">
+    The minitorch paper says its results once (amends the 2026-11-06 structure list). The "abstract" label, the intro's
+    results list and the Conclusion are gone; the Tldr paragraph and Figure 1 carry the headline numbers. The appendix
+    keeps the Glossary, Scaling laws, Other models (Tables A1-A2, Figures A1-A2), Reproducing, Acknowledgements,
+    References and Citation. Measurements the main text states in one line link to their file in minitorch's
+    bench/results through `Res` (post/frame.tsx) instead of an appendix table. Declined, do not re-suggest: renaming the
+    "Can it ...?" headings, replacing § cross-references, cutting the Glossary, References, Citation or Acknowledgements,
+    cutting the lazy-evaluation subsection, and changing its frontmatter description.
   </constraint>
 </user-constraints>
 
@@ -116,4 +142,10 @@ http://localhost:3211 shots`, `node scripts/interact.mjs`,
 and 390px), `node scripts/svg-blocks.mjs` (no blank lines inside inline SVGs
 in posts; a blank line silently cuts the rest of the figure out of the SVG),
 `node scripts/math-blocks.mjs` (display math needs $$ on their own lines;
-single-line $$...$$ silently renders as inline math).
+single-line $$...$$ silently renders as inline math), `node scripts/type-audit.mjs
+http://localhost:3211` (readability of the rendered pages: judges size by measured
+x-height, Source Sans 3's being 0.486em; a font variable that no longer exists makes the
+whole font-family declaration fall back to the inherited face), `node scripts/paper.mjs
+http://localhost:3211` (the minitorch paper and its replayed figures), and
+`node scripts/perf.mjs http://localhost:3211` (load, scroll and prefetch per route; it
+fails when a page prefetches a post nobody clicked).

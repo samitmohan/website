@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { THEME_IDS, THEMES } from "@/content/themes";
 import { toggleTheme } from "./ThemeController";
+import { useTucked } from "./useTucked";
 
 function setAccent(id: string) {
   const root = document.documentElement;
@@ -15,6 +16,17 @@ function setAccent(id: string) {
 }
 
 const ITEM = 28;
+// Crayons wear down: each pick of a colour takes WEAR_STEP px off its stick, up to WEAR_MAX,
+// counted in localStorage. The stick slides further into the left edge, so the tip stays sharp.
+const WEAR_STEP = 1.5;
+const WEAR_MAX = 18;
+function readWear(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem("crayon-wear") ?? "{}");
+  } catch {
+    return {};
+  }
+}
 // Phones: the five colours plus the light switch spread over the quarter-wheel
 // above and right of a knob in the bottom-left corner.
 const SLOTS = THEMES.length + 1;
@@ -25,11 +37,11 @@ const at = (i: number) => {
 };
 
 /** A crayon drawn through the #wax-soft filter (layout.tsx): paper-wrapped body, cone tip pointing right. */
-function Crayon({ color }: { color: string }) {
+function Crayon({ color, wear = 0 }: { color: string; wear?: number }) {
   // A faint ink edge keeps the black crayon visible on dark paper.
   const edge = { stroke: "color-mix(in srgb, var(--ink) 40%, transparent)", strokeWidth: 0.75 };
   return (
-    <svg viewBox="0 0 72 20" className="h-5 w-[72px] overflow-visible" aria-hidden>
+    <svg viewBox="0 0 72 20" className="h-5 w-[72px] overflow-visible" style={{ marginLeft: -wear }} aria-hidden>
       <g filter="url(#wax-soft)">
         <rect x="0" y="2" width="52" height="16" rx="2.5" fill={color} style={edge} />
         <path d="M52 3.5 L58 3.5 L69 8.6 Q71.4 10 69 11.4 L58 16.5 L52 16.5 Z" fill={color} style={edge} />
@@ -53,6 +65,9 @@ export function ThemeRail() {
   const [accent, setState] = useState<string>(THEMES[0].id);
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(false);
+  const [wear, setWear] = useState<Record<string, number>>({});
+  const [hidden, setHidden] = useState(false);
+  const [tucked, setTucked] = useTucked();  // phones: the corner knob drops out of sight while reading down, as the nav does  // the crayon box tucked off the left edge (layout.tsx sets it before paint)
   const corner = useRef<HTMLDivElement>(null);
   const sticks = useRef<HTMLDivElement>(null);
   const fanGroup = useRef<HTMLDivElement>(null);
@@ -64,6 +79,8 @@ export function ThemeRail() {
     // A theme saved under an older palette falls back to the default.
     const saved = document.documentElement.dataset.accent;
     setState(saved && THEME_IDS.includes(saved) ? saved : THEMES[0].id);
+    setWear(readWear());
+    setHidden(document.documentElement.dataset.crayons === "hidden");
     const away = (e: PointerEvent) => !corner.current?.contains(e.target as Node) && setOpen(false);
     setDark(getComputedStyle(document.documentElement).colorScheme === "dark");
     // Only a light/dark flip carries a detail.
@@ -86,6 +103,14 @@ export function ThemeRail() {
   });
   const fan = "absolute top-0 left-0 transition-[transform,opacity] duration-500 ease-[cubic-bezier(.16,1,.3,1)]";
   const choose = (id: string) => {
+    if (id !== accent) {
+      const w = readWear();
+      w[id] = (w[id] ?? 0) + 1;
+      try {
+        localStorage.setItem("crayon-wear", JSON.stringify(w));
+      } catch {}
+      setWear(w);
+    }
     setAccent(id);
     setState(id);
   };
@@ -97,6 +122,15 @@ export function ThemeRail() {
     const k = (THEMES.findIndex((t) => t.id === accent) + d + THEMES.length) % THEMES.length;
     choose(THEMES[k].id);
     group.current?.querySelectorAll<HTMLButtonElement>("[role=radio]")[k]?.focus();
+  };
+  const tuck = () => {
+    const next = !hidden;
+    if (next) document.documentElement.dataset.crayons = "hidden";
+    else delete document.documentElement.dataset.crayons;
+    try {
+      localStorage.setItem("crayons", next ? "hidden" : "shown");
+    } catch {}
+    setHidden(next);
   };
   const flip = (e: React.MouseEvent) => {
     flipping.current = true;
@@ -117,8 +151,11 @@ export function ThemeRail() {
 
   return (
     <aside aria-label="Theme" data-no-theme>
-      {/* xl and up: the crayon box on the left edge. Narrower screens, wide pages included, lack the ~70px gutter. */}
+      {/* xl and up: the crayon box on the left edge. Narrower screens, wide pages included, lack the ~70px gutter.
+          The ‹ under them tucks the crayons off the edge and › brings them back; the light switch stays, and the
+          choice lasts across visits. */}
       <div className="fixed top-1/2 left-0 z-40 hidden -translate-y-1/2 flex-col items-start gap-1.5 xl:flex">
+        <div id="crayon-box" className="crayon-box flex flex-col items-start gap-1.5" inert={hidden}>
         <div ref={sticks} role="radiogroup" aria-label="Site colour" onKeyDown={onArrow(sticks)} className="flex flex-col gap-1.5">
           {THEMES.map((t) => {
             const on = accent === t.id;
@@ -135,11 +172,12 @@ export function ThemeRail() {
                   on ? "-translate-x-[2px]" : "-translate-x-[22px] hover:-translate-x-[10px] focus-visible:-translate-x-[10px]"
                 }`}
               >
-                <Crayon color={t.swatch} />
+                <Crayon color={t.swatch} wear={Math.min(WEAR_MAX, (wear[t.id] ?? 0) * WEAR_STEP)} />
                 {label(t.label)}
               </button>
             );
           })}
+        </div>
         </div>
         <button
           type="button"
@@ -152,12 +190,27 @@ export function ThemeRail() {
           {moon}
           {label(dark ? "lights on" : "lights off")}
         </button>
+        <button
+          type="button"
+          onClick={tuck}
+          aria-controls="crayon-box"
+          aria-expanded={!hidden}
+          aria-label={hidden ? "show the crayons" : "hide the crayons"}
+          className="group relative mt-1 ml-2 grid size-7 place-items-center rounded-full bg-surface text-ink hover:bg-surface-2"
+        >
+          <svg viewBox="0 0 16 16" className={`size-4 transition-transform duration-300 ${hidden ? "rotate-180" : ""}`} aria-hidden>
+            <path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {label(hidden ? "show crayons" : "hide crayons")}
+        </button>
       </div>
 
       {/* below xl: a knob in the corner that fans the switches out */}
       <div
         ref={corner}
-        className="fixed bottom-6 left-6 z-40 size-0 xl:hidden"
+        className="fixed bottom-6 left-6 z-40 size-0 transition-transform duration-300 ease-[cubic-bezier(0,0,.2,1)] xl:hidden"
+        style={{ transform: tucked && !open ? "translateY(96px)" : undefined }}
+        onFocusCapture={() => setTucked(false)}
         onBlur={(e) => !flipping.current && !e.currentTarget.contains(e.relatedTarget as Node) && setOpen(false)}
       >
         {/* the disc the wheel sits on */}

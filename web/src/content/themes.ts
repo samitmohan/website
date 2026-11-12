@@ -7,7 +7,7 @@
  */
 export const THEMES = [
   { id: "crimson", label: "crimson red", swatch: "#dc143c" },
-  { id: "light-green", label: "light green", swatch: "#9fdc8a" },
+  { id: "swag-blue", label: "swag blue", swatch: "#002fa7" }, // International Klein Blue
   { id: "ubuntu", label: "ubuntu purple", swatch: "#77216f" },
   { id: "vader", label: "darth vader black", swatch: "#0b0b0c" },
   { id: "blonde", label: "frank ocean's head", swatch: "#8bd450" },

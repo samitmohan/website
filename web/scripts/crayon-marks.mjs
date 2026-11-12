@@ -3,7 +3,7 @@
 import { chromium } from "playwright";
 
 const base = process.argv[2] ?? "http://localhost:3211";
-const routes = ["/", "/blog", "/blog/personal", "/blog/torch", "/things", "/interviews", "/projects", "/about"];
+const routes = ["/", "/blog", "/blog/torch", "/interviews", "/projects", "/about"];
 const widths = [390, 700, 1024, 1440];
 const browser = await chromium.launch();
 let bad = 0;

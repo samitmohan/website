@@ -40,12 +40,12 @@ published: false
 .agent-video video { max-width: 100%; border-radius: 10px; border: 1px solid var(--agent-border); }
 .agent-card { background: var(--agent-bg); border: 1px solid var(--agent-border); border-radius: 10px; padding: 16px 20px; margin: 1.2rem 0; font-size: 14px; color: var(--agent-muted); }
 .agent-card strong { color: var(--agent-text); }
-.agent-highlight { border-left: 3px solid var(--agent-teal); padding: 10px 14px; margin: 1rem 0; font-size: 13px; color: var(--agent-muted); background: var(--agent-bg); border-radius: 0 5px 5px 0; }
+.agent-highlight { border-left: 3px solid var(--agent-teal); padding: 10px 14px; margin: 1rem 0; font-size: 14px; color: var(--agent-muted); background: var(--agent-bg); border-radius: 0 5px 5px 0; }
 .agent-highlight strong { color: var(--agent-teal); }
 .agent-img { margin: 1.8rem auto; display: block; max-width: 680px; width: 100%; border-radius: 10px; }
 .diag { margin: 1.8rem 0; text-align: center; }
 .diag svg { max-width: 720px; width: 100%; }
-.diag-caption { font-size: 12px; color: var(--agent-muted); margin-top: 6px; }
+.diag-caption { font-size: 13px; color: var(--agent-muted); margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

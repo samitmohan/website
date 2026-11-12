@@ -11,7 +11,7 @@
  * framework taken out: satori returns SVG, sharp writes the PNG, and both were
  * already dependencies of this repo.
  *
- * Gloock comes from scripts/fonts/*.ttf because satori parses
+ * Source Sans 3 comes from scripts/fonts/*.ttf because satori parses
  * ttf/otf and not the woff2 that next/font serves.
  */
 import { mkdirSync, readFileSync } from "fs";
@@ -35,7 +35,8 @@ const INK_4 = "#8D8B85";
 const ACCENT = "#D9261C";
 
 const fonts = [
-  { name: "Gloock", data: readFileSync(path.join(FONTS, "Gloock-Regular.ttf")), weight: 400, style: "normal" },
+  { name: "Source Sans 3", data: readFileSync(path.join(FONTS, "SourceSans3-Regular.ttf")), weight: 400, style: "normal" },
+  { name: "Source Sans 3", data: readFileSync(path.join(FONTS, "SourceSans3-Bold.ttf")), weight: 700, style: "normal" },
 ];
 
 const el = (type, style, children) => ({ type, props: { style, children } });
@@ -57,7 +58,7 @@ function card({ title, sub, footer, titleSize }) {
       padding: "72px 80px",
       background: GROUND,
       color: INK,
-      fontFamily: "Gloock",
+      fontFamily: "Source Sans 3",
     },
     [
       el("div", { display: "flex", alignItems: "center", gap: "14px", fontSize: 18, letterSpacing: 2, color: INK_4 }, [
@@ -67,7 +68,7 @@ function card({ title, sub, footer, titleSize }) {
       /* marginTop rather than gap: satori accepts `gap` and then ignores it
          on a column, so the description sat against the title's descenders. */
       el("div", { display: "flex", flexDirection: "column" }, [
-        el("div", { display: "flex", fontSize: titleSize, lineHeight: 1.05, letterSpacing: -1, color: INK }, title),
+        el("div", { display: "flex", fontSize: titleSize, fontWeight: 700, lineHeight: 1.05, letterSpacing: -1, color: INK }, title),
         sub
           ? el("div", { display: "flex", marginTop: 26, fontSize: 30, lineHeight: 1.4, color: INK_2 }, sub)
           : null,
@@ -100,9 +101,7 @@ await write(
 // One card per top-level page, so a shared /projects link does not look like the home page.
 const PAGES = [
   ["blog", "Writing", "Notes on transformers, inference and training."],
-  ["personal", "Personal", "Personal posts."],
   ["projects", "Projects", "A small GPT, an autograd engine, a coding agent, and more."],
-  ["things", "Things", "Things I like, a gallery of trips, and my top four."],
   ["about", "About", "AI scientist at beltech.ai."],
 ];
 for (const [name, title, sub] of PAGES) {

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useTucked } from "./useTucked";
 
 const ITEMS = [
   { href: "/", label: "home" },
   { href: "/blog", label: "blog" },
   { href: "/projects", label: "projects" },
-  { href: "/things", label: "things" },
   { href: "/about", label: "about" },
 ];
 
@@ -20,20 +20,8 @@ function active(pathname: string, href: string) {
 export function Nav() {
   const pathname = usePathname();
   const [hover, setHover] = useState(false);
-  const [tucked, setTucked] = useState(false);
-
   // Out of the way while reading down the page, back the moment you scroll up.
-  useEffect(() => {
-    let last = scrollY;
-    const onScroll = () => {
-      const y = scrollY;
-      if (Math.abs(y - last) < 6) return;
-      setTucked(y > last && y > 80);
-      last = y;
-    };
-    addEventListener("scroll", onScroll, { passive: true });
-    return () => removeEventListener("scroll", onScroll);
-  }, []);
+  const [tucked, setTucked] = useTucked();
   return (
     <nav
       aria-label="Main"
@@ -53,7 +41,7 @@ export function Nav() {
                 href={it.href}
                 prefetch={false}
                 aria-current={on ? "page" : undefined}
-                className={`nav-item block rounded-full px-3 py-1.5 text-center text-[13px] transition-colors sm:px-4 ${
+                className={`nav-item block rounded-full px-3 py-1.5 text-center text-[14px] transition-colors sm:px-4 ${
                   on ? "bg-accent text-bg" : "text-body hover:text-ink"
                 }`}
               >

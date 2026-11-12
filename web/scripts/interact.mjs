@@ -92,145 +92,6 @@ await check("home: post widget opens in a sheet and mounts", async (page) => {
   await page.waitForFunction(() => (document.querySelector('[role="dialog"] [id]')?.children.length ?? 0) > 0, null, { timeout: 5000 });
 });
 
-await check("deck: clicking a card turns it over and opens its photo; shuffle deals a new hand", async (page) => {
-  await page.goto(base + "/things");
-  await page.getByRole("heading", { name: "Things I like" }).scrollIntoViewIfNeeded();
-  await page.waitForTimeout(1200);
-  await page.getByRole("button", { name: /card 7, face down/ }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.waitFor({ timeout: 3000 });
-  const name = await dialog.getAttribute("aria-label");
-  // The opened card's face is the thing's photo, and it must actually load.
-  const img = dialog.locator(".deck-card--big img");
-  await img.evaluate((el) => (el.complete ? null : new Promise((r) => (el.onload = el.onerror = r))));
-  const w = await img.evaluate((el) => el.naturalWidth);
-  expect(w > 0, `opened card photo did not load (${await img.getAttribute("src")})`);
-  await page.keyboard.press("Escape");
-  await dialog.waitFor({ state: "detached", timeout: 3000 });
-  await page.getByRole("button", { name: "shuffle" }).click();
-  await page.waitForTimeout(2400);
-  const down = await page.getByRole("button", { name: /face down/ }).count();
-  expect(down === 7, `expected a fresh face-down hand of 7, saw ${down}`);
-  return `"${name}"`;
-});
-
-await check("deck: every opened card is one size, its photo fills one frame, and a list line opens its card", async (page) => {
-  await page.goto(base + "/things");
-  await page.getByText(/all \d+ as a list/).click();
-  const lines = page.locator("details ul button");
-  const n = await lines.count();
-  const sizes = new Set(), frames = new Set(), unfilled = [];
-  for (let i = 0; i < n; i++) {
-    const want = (await lines.nth(i).innerText()).replace(/^·\s*/, "").trim();
-    await lines.nth(i).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.waitFor({ timeout: 3000 });
-    expect((await dialog.getAttribute("aria-label")) === want, `list line "${want}" opened "${await dialog.getAttribute("aria-label")}"`);
-    await page.waitForTimeout(950); // the card's reveal scales it in
-    const m = await dialog.evaluate(async (d) => {
-      const card = d.querySelector(".deck-card--big"), img = card.querySelector("img");
-      if (img && !img.complete) await new Promise((r) => (img.onload = img.onerror = r));
-      const R = (e) => { const x = e.getBoundingClientRect(); return `${Math.round(x.width)}x${Math.round(x.height)}`; };
-      return { card: R(card), frame: img ? R(img.parentElement) : null, img: img ? R(img) : null };
-    });
-    sizes.add(m.card);
-    if (m.frame) { frames.add(m.frame); if (m.img !== m.frame) unfilled.push(want); }
-    await page.keyboard.press("Escape");
-    await dialog.waitFor({ state: "detached", timeout: 3000 });
-  }
-  expect(sizes.size === 1, `opened cards come in ${sizes.size} sizes: ${[...sizes].join(", ")}`);
-  expect(frames.size === 1, `photo frames come in ${frames.size} sizes: ${[...frames].join(", ")}`);
-  expect(unfilled.length === 0, `photos not filling the frame: ${unfilled.join("; ")}`);
-  return `${n} cards opened from the list, all ${[...sizes][0]}, frame ${[...frames][0]}`;
-});
-
-await check("deck: shuffle deals seven cards not in the last hand; another never repeats until all have shown", async (page) => {
-  await page.goto(base + "/things");
-  await page.getByRole("heading", { name: "Things I like" }).scrollIntoViewIfNeeded();
-  await page.waitForTimeout(1200);
-  // The hand's identities, read from each card's turned-over face.
-  const handNow = async () => {
-    for (let i = 1; i <= 7; i++) {
-      await page.getByRole("button", { name: `card ${i}, face down` }).dispatchEvent("click");
-      await page.waitForTimeout(600);
-      await page.keyboard.press("Escape");
-    }
-    return new Set(await page.locator("button.deck-card p").allInnerTexts());
-  };
-  let prev = await handNow();
-  for (let r = 0; r < 5; r++) {
-    await page.getByRole("button", { name: "shuffle" }).click();
-    await page.waitForTimeout(2400);
-    const next = await handNow();
-    const kept = [...next].filter((t) => prev.has(t));
-    expect(next.size === 7 && kept.length === 0, `shuffle ${r + 1}: ${next.size} cards, ${kept.length} carried over (${kept.join("; ")})`);
-    prev = next;
-  }
-  await page.getByRole("button", { name: "pick a card" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.waitFor({ timeout: 3000 });
-  const total = await page.locator("details ul button").count();
-  const seen = [await dialog.getAttribute("aria-label")];
-  for (let k = 1; k < total; k++) {
-    await dialog.getByRole("button", { name: "another" }).click();
-    await page.waitForFunction((last) => document.querySelector("[role=dialog]")?.getAttribute("aria-label") !== last, seen.at(-1), { timeout: 3000 });
-    seen.push(await dialog.getAttribute("aria-label"));
-  }
-  expect(new Set(seen).size === total, `${total} picks showed ${new Set(seen).size} different cards`);
-  return `5 shuffles with no carry-over; ${total} picks, all different`;
-});
-
-await check("pick a card shows one with its caption", async (page) => {
-  await page.goto(base + "/things");
-  await page.getByRole("heading", { name: "Things I like" }).scrollIntoViewIfNeeded();
-  await page.waitForTimeout(1200);
-  await page.getByRole("button", { name: "pick a card" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.waitFor({ timeout: 3000 });
-  // The backdrop must cover the whole viewport, not just the section it lives in.
-  const cover = await dialog.evaluate((d) => {
-    const r = d.parentElement.getBoundingClientRect();
-    return [Math.round(r.width), innerWidth, Math.round(r.height), innerHeight];
-  });
-  expect(cover[0] === cover[1] && cover[2] === cover[3], `backdrop ${cover[0]}x${cover[2]} in a ${cover[1]}x${cover[3]} viewport`);
-  return `"${await dialog.getAttribute("aria-label")}"`;
-});
-
-await check("gallery: a memory-card save opens and pages through photos", async (page) => {
-  await page.goto(base + "/things");
-  await page.getByRole("button", { name: "Start the memory card" }).click();
-  await page.waitForTimeout(1500);
-  await page.getByRole("button", { name: "Skip to the memory card" }).click();
-  await page.waitForTimeout(1200);
-  await page.getByRole("button", { name: /^Goa, .* Open\.$/ }).click();
-  const dialog = page.getByRole("dialog", { name: "Goa" });
-  await dialog.waitFor({ timeout: 3000 });
-  await page.waitForTimeout(900); // the loading bar
-  const shown = () => dialog.locator("img").getAttribute("src");
-  const before = await shown();
-  await page.keyboard.press("ArrowRight");
-  await page.waitForTimeout(300);
-  const after = await shown();
-  expect(before && after && before !== after, `photo did not change: ${before} -> ${after}`);
-  // The on-screen controller buttons work too, and the viewer covers the whole viewport.
-  const cover = await dialog.evaluate((d) => [Math.round(d.getBoundingClientRect().width), innerWidth]);
-  expect(cover[0] === cover[1], `viewer ${cover[0]}px wide in a ${cover[1]}px viewport`);
-  await dialog.getByRole("button", { name: /next/ }).click();
-  await page.waitForTimeout(300);
-  expect((await shown()) !== after, "the next button did nothing");
-  await dialog.getByRole("button", { name: /back a photo/ }).click();
-  await page.waitForTimeout(300);
-  expect((await shown()) === after, "the back-a-photo button did nothing");
-  await dialog.getByRole("button", { name: /^back$/ }).click();
-  await dialog.waitFor({ state: "detached", timeout: 3000 });
-  // Dashboard hints: enter opens the selected save, back powers off.
-  await page.getByRole("group", { name: "Memory card" }).getByRole("button", { name: /enter/ }).click();
-  await page.getByRole("dialog").waitFor({ timeout: 3000 });
-  await page.keyboard.press("Escape");
-  await page.getByRole("group", { name: "Memory card" }).getByRole("button", { name: /^back$/ }).click();
-  await page.getByRole("button", { name: "Start the memory card" }).waitFor({ timeout: 3000 });
-});
-
 await check("footer garden grows under the pointer and clears", async (page) => {
   await page.goto(base + "/about");
   // Instant: the site's CSS smooth scrolling would otherwise still be gliding when the baseline is read.
@@ -299,26 +160,6 @@ await check("interviews: noindex, search and level filter narrow the list, a que
   return `${all} questions, "kv cache" -> ${searched}, hard -> ${hard}`;
 });
 
-for (const [w, h] of [[1440, 900], [390, 844]]) {
-  await check(`#Top4 at ${w}px: switching tabs never moves the footer; hidden panels take no clicks or focus`, async (page) => {
-    await page.goto(base + "/things");
-    await page.locator("#top4").scrollIntoViewIfNeeded();
-    const where = () => page.evaluate(() => [Math.round(document.querySelector("#top4").getBoundingClientRect().height), Math.round(document.querySelector("footer").getBoundingClientRect().top + scrollY)]);
-    const seen = new Map();
-    for (const tab of ["youtube", "movies", "artists", "books"]) {
-      await page.getByRole("tab", { name: tab }).click();
-      await page.waitForTimeout(700);
-      seen.set(tab, await where());
-      const live = await page.locator('#top4 ol:not([aria-hidden="true"]) li').count();
-      const hiddenFocusable = await page.locator('#top4 ol[aria-hidden="true"]').evaluateAll((ols) => ols.every((o) => o.inert));
-      expect(live === 4 && hiddenFocusable, `${tab}: ${live} visible picks, hidden panels inert: ${hiddenFocusable}`);
-    }
-    const tops = new Set([...seen.values()].map((v) => v[1]));
-    expect(tops.size === 1, `footer top moved across tabs: ${[...seen].map(([k, v]) => `${k} ${v[1]}`).join(", ")}`);
-    return `#Top4 ${[...seen.values()][0][0]}px tall on every tab, footer at ${[...tops][0]}px`;
-  }, { viewport: { width: w, height: h } });
-}
-
 await check("default accent is frank ocean's head; choosing crimson sticks after a reload", async (page) => {
   await page.goto(base + "/about");
   const state = () => page.evaluate(() => [document.documentElement.dataset.accent ?? "none", getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()]);
@@ -351,48 +192,108 @@ await check("left rail: a crayon changes the accent and it survives a reload", a
   await page.goto(base + "/about");
   const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
   const before = await accent();
-  await page.getByRole("radio", { name: "site colour: light green" }).click();
+  await page.getByRole("radio", { name: "site colour: swag blue" }).click();
   const after = await accent();
   expect(after !== before, `accent stayed ${before}`);
   await page.reload();
-  expect((await page.getAttribute("html", "data-accent")) === "light-green", "accent not restored on reload");
+  expect((await page.getAttribute("html", "data-accent")) === "swag-blue", "accent not restored on reload");
   return `${before} -> ${after}`;
 });
 
-await check("things I like cards are the post's own bullets", async (page) => {
-  const reader = await page.context().newPage();
-  await reader.goto(base + "/blog/things-i-like");
-  const post = await reader.locator(".prose").innerText();
-  const bullets = await reader.locator(".prose li").count();
-  await reader.close();
-  await page.goto(base + "/things");
-  await page.getByRole("heading", { name: "Things I like" }).scrollIntoViewIfNeeded();
-  await page.waitForTimeout(1200);
-  const seen = new Set();
-  for (let r = 0; r < Math.ceil(bullets / 7); r++) {
-    // Faces render only once a card is turned over, so turn the whole hand first.
-    // dispatchEvent skips hit-testing: the fanned cards overlap each other.
-    for (let i = 1; i <= 7; i++) {
-      await page.getByRole("button", { name: `card ${i}, face down` }).dispatchEvent("click");
-      await page.waitForTimeout(650);
-      await page.keyboard.press("Escape");
-    }
-    for (const t of await page.locator("button.deck-card p").allInnerTexts()) {
-      expect(post.includes(t), `card text not in the post: "${t}"`);
-      seen.add(t);
-    }
-    await page.getByRole("button", { name: "shuffle" }).click();
-    await page.waitForTimeout(2400);
-  }
-  expect(seen.size === bullets, `saw ${seen.size} of ${bullets} bullets across the deck`);
-  return `${seen.size}/${bullets} cards, all verbatim`;
+await check("left rail: ‹ hides the crayons, the choice survives a reload, and › brings them back", async (page) => {
+  await page.goto(base + "/about");
+  const box = page.locator("#crayon-box");
+  const left = async () => (await box.boundingBox()).x + (await box.boundingBox()).width;
+  expect((await left()) > 40, "the crayons start hidden");
+  await page.getByRole("button", { name: "hide the crayons" }).click();
+  await page.waitForTimeout(450);
+  expect((await left()) <= 0, `the crayons still reach ${await left()}px in`);
+  expect(await box.evaluate((el) => el.inert), "hidden crayons can still take focus");
+  const moon = await page.getByRole("button", { name: "switch light and dark" }).boundingBox();
+  expect(moon && moon.x >= 0, "the light switch went with the crayons");
+  await page.reload();
+  expect((await page.getAttribute("html", "data-crayons")) === "hidden", "hidden crayons came back after a reload");
+  await page.getByRole("button", { name: "show the crayons" }).click();
+  await page.waitForTimeout(450);
+  expect((await left()) > 40, "› did not bring the crayons back");
+  return "hidden, kept, shown";
 });
 
-await check("bio is plain text on first paint, no typing animation", async (page) => {
+await check("phone: the colour knob drops out of view while reading down, and comes back on scrolling up", async (page) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base + "/blog/microgpt");
+  const knob = page.getByRole("button", { name: "colour and light switches" });
+  const top = async () => (await knob.boundingBox()).y;
+  expect((await top()) < 844, "the knob starts out of view");
+  for (let i = 0; i < 5; i++) await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(500);
+  expect((await top()) >= 844, `while reading down the knob still sits at y=${await top()}`);
+  await page.mouse.wheel(0, -300);
+  await page.waitForTimeout(500);
+  expect((await top()) < 844, "scrolling up did not bring the knob back");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  return "out while reading, back on scroll up";
+});
+
+await check("the home intro is plain text on first paint, no typing animation", async (page) => {
   await page.goto(base + "/");
-  const bio = await page.locator("header p").first().innerText();
-  expect(bio.includes("300 cameras 24/7."), `bio: "${bio}"`);
-  return bio;
+  const intro = await page.locator("header h1").first().innerText();
+  expect(/^I.m Samit, an AI scientist at beltech\.ai\.$/.test(intro), `intro: "${intro}"`);
+  return intro;
+});
+
+await check("post figures open full screen and any click closes them", async (page) => {
+  await page.goto(base + "/blog/nn");
+  const fig = page.locator(".prose [data-zoom]").first();
+  expect((await page.locator(".prose [data-zoom]").count()) > 0, "no zoomable figures on /blog/nn");
+  await fig.scrollIntoViewIfNeeded();
+  await fig.click();
+  const box = await page.locator("dialog.zoom[open] > *").boundingBox();
+  expect(box && box.width > 620, `enlarged width ${box?.width}`);
+  await page.mouse.click(20, 20);
+  expect((await page.locator("dialog.zoom[open]").count()) === 0, "overlay stayed open");
+  await fig.focus();
+  await page.keyboard.press("Enter");
+  expect((await page.locator("dialog.zoom[open]").count()) === 1, "Enter did not open the figure");
+  await page.keyboard.press("Escape");
+  expect((await page.locator("dialog.zoom[open]").count()) === 0, "Escape did not close it");
+  return `${Math.round(box.width)}px wide`;
+});
+
+await check("j and k step through post headings, t goes to the top", async (page) => {
+  await page.goto(base + "/blog/nn");
+  // PostExtras tags the figures and adds its key handler in one effect: once a figure is tagged, j is heard.
+  await page.waitForSelector(".prose [data-zoom]");
+  const ids = [];
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press("j");
+    await page.waitForTimeout(900);
+    ids.push(await page.evaluate(() => [...document.querySelectorAll(".prose h2[id], .prose h3[id]")].find((h) => Math.abs(h.getBoundingClientRect().top - 96) < 6)?.id));
+  }
+  expect(ids.every(Boolean) && new Set(ids).size === 3, `j landed on ${ids.join(", ")}`);
+  await page.keyboard.press("k");
+  await page.waitForTimeout(900);
+  const back = await page.evaluate(() => [...document.querySelectorAll(".prose h2[id], .prose h3[id]")].find((h) => Math.abs(h.getBoundingClientRect().top - 96) < 6)?.id);
+  expect(back === ids[1], `k landed on ${back}, expected ${ids[1]}`);
+  await page.keyboard.press("t");
+  await page.waitForTimeout(900);
+  expect((await page.evaluate(() => scrollY)) === 0, "t did not reach the top");
+  return ids.join(" -> ");
+});
+
+await check("a crayon wears down each time it is picked", async (page) => {
+  await page.goto(base + "/about");
+  const width = () => page.evaluate(() => {
+    const b = document.querySelector('[role=radio][aria-label="site colour: ubuntu purple"] svg');
+    return b.getBoundingClientRect().right;
+  });
+  const before = await width();
+  for (const name of ["ubuntu purple", "swag blue", "ubuntu purple", "swag blue", "ubuntu purple"]) await page.getByRole("radio", { name: `site colour: ${name}` }).first().click();
+  await page.getByRole("radio", { name: "site colour: crimson red" }).first().click();
+  await page.waitForTimeout(400);
+  const after = await width();
+  expect(before - after >= 4, `tip moved ${before - after}px`);
+  return `tip ${(before - after).toFixed(1)}px shorter after 3 picks`;
 });
 
 await browser.close();

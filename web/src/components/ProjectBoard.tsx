@@ -209,7 +209,7 @@ function Board({ projects, onOpen }: { projects: BoardProject[]; onOpen: (s: str
           p.posts.map((post, j) => {
             const n = noteSpot(i, j);
             return (
-              <Link
+              <Link prefetch={false}
                 key={`${p.slug}-${post.slug}`}
                 href={`/blog/${post.slug}`}
                 onClick={(e) => dragged.current && e.preventDefault()}
@@ -319,7 +319,7 @@ function WriteUp({ p, onClose, dialogRef }: { p: BoardProject; onClose: () => vo
             <ul className="mt-2">
               {p.posts.map((post) => (
                 <li key={post.slug}>
-                  <Link href={`/blog/${post.slug}`} className="block border-b border-hairline py-3 text-ink hover:text-accent">
+                  <Link prefetch={false} href={`/blog/${post.slug}`} className="block border-b border-hairline py-3 text-ink hover:text-accent">
                     {post.title}
                   </Link>
                 </li>

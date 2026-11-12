@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
-import { Gloock, Newsreader, Schibsted_Grotesk, Spline_Sans_Mono } from "next/font/google";
+import { JetBrains_Mono, Source_Sans_3 } from "next/font/google";
 import { Nav } from "@/components/Nav";
 import { ThemeController } from "@/components/ThemeController";
 import { ThemeRail } from "@/components/ThemeRail";
 import "./globals.css";
 
-const sans = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted" });
-// Only the UI font is preloaded: preloads share the first round trips with the stylesheet,
-// and these swap in a moment later without blocking paint.
-const serif = Gloock({ subsets: ["latin"], weight: "400", variable: "--font-gloock", preload: false });
-const mono = Spline_Sans_Mono({ subsets: ["latin"], variable: "--font-spline-mono", preload: false });
-// Post body text only (.prose).
-const reading = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-newsreader", preload: false });
+// One family for everything, set as in the minitorch paper: Source Sans 3 for text, titles and UI, JetBrains Mono for
+// code and meta. Only the text face is preloaded: preloads share the first round trips with the stylesheet, and the mono
+// swaps in a moment later without blocking paint.
+const sans = Source_Sans_3({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-source-sans" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono", preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://samitmohan.in"),
@@ -24,11 +22,11 @@ export const metadata: Metadata = {
 };
 
 // Runs before first paint so a saved theme never flashes the other one.
-const themeBoot = `try{var d=document.documentElement,t=localStorage.getItem("theme"),a=localStorage.getItem("accent");if(t==="dark")d.dataset.theme=t;if(a==="crimson")delete d.dataset.accent;else if(["light-green","ubuntu","vader","blonde"].indexOf(a)>-1)d.dataset.accent=a}catch(e){}`;
+const themeBoot = `try{var d=document.documentElement,t=localStorage.getItem("theme"),a=localStorage.getItem("accent");if(t==="dark")d.dataset.theme=t;if(a==="crimson")delete d.dataset.accent;else if(["swag-blue","ubuntu","vader","blonde"].indexOf(a)>-1)d.dataset.accent=a;if(localStorage.getItem("crayons")==="hidden")d.dataset.crayons="hidden"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" data-accent="blonde" data-scroll-behavior="smooth" className={`${sans.variable} ${serif.variable} ${mono.variable} ${reading.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="light" data-accent="blonde" data-scroll-behavior="smooth" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
       </head>

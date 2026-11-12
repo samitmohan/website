@@ -21,7 +21,7 @@ Stack more layers. Learn more complex features. Get better results. That's the i
 
 In 2015, He et al. trained plain convolutional networks (no skip connections) of increasing depth on CIFAR-10. A 56-layer network has more capacity than a 20-layer network, so it should do better. It can represent everything the 20-layer net can (set the extra 36 layers to identity) plus more. 
 
-<svg viewBox="0 0 560 344" role="img" aria-label="Bar chart of CIFAR-10 test error for plain networks: Plain-20 9.26 percent, Plain-32 10.00 percent, Plain-44 11.22 percent, Plain-56 13.58 percent" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 344" role="img" aria-label="Bar chart of CIFAR-10 test error for plain networks: Plain-20 9.26 percent, Plain-32 10.00 percent, Plain-44 11.22 percent, Plain-56 13.58 percent" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <style>
     .dg-b0 { animation: dg-b0 10s infinite; } @keyframes dg-b0 { 0%, 4% { opacity: 0; } 6%, 95% { opacity: 1; } 100% { opacity: 0; } }
     .dg-b1 { animation: dg-b1 10s infinite; } @keyframes dg-b1 { 0%, 18% { opacity: 0; } 20%, 95% { opacity: 1; } 100% { opacity: 0; } }
@@ -145,13 +145,13 @@ About 10,000x growth (730954 / 71.7 = 10,190). No single layer does anything ext
 The 1.155 is not an accident. `nn.Linear` starts its weights uniform in $\pm 1/\sqrt{d}$, so $W x$ has about $1/\sqrt{3}$ the norm of $x$ and points in an unrelated direction. Then $\|x + Wx\|^2 \approx (1 + 1/3)\|x\|^2$, and each layer multiplies the norm by $\sqrt{4/3} \approx 1.1547$. Slide the depth. Watch the hidden norm explode under vanilla residuals.
 
 <style>
-.rg-w{background:var(--surface);color:var(--ink);border-radius:12px;padding:16px 20px;margin:24px 0;font-family:inherit}
+.rg-w{background:var(--surface);color:var(--ink);border-radius:12px;padding:16px 20px;margin:24px 0;font-family:var(--font-sans)}
 .rg-w label{font-size:14px;display:block;margin-bottom:6px}
 .rg-w input[type=range]{width:100%;margin:8px 0;accent-color:var(--ink)}
 .rg-w svg{display:block;width:100%;height:auto}
 .rg-w .result{font-size:16px;font-weight:600;margin-top:8px;font-family:var(--font-mono,monospace)}
 .rg-w .result span{color:var(--accent)}
-.rg-w .note{font-size:13px;color:var(--muted);margin-top:4px}
+.rg-w .note{font-size:14px;color:var(--muted);margin-top:4px}
 </style>
 <div class="rg-w">
   <label>Number of layers: <strong id="rg-count">64</strong></label>
@@ -193,7 +193,7 @@ lazyWidget('rg-plot', function(){
 
 That's standard residuals. After 64 layers, each layer contributes ~1.5% of the final hidden state (1/65, if every term has the same size). Layer 47 found a critical pattern between two tokens. Same weight as layer 3, which just copied the embedding.
 
-<svg viewBox="0 0 560 360" role="img" aria-label="Three columns for 4, 16 and 64 layers. One layer owns 20.0 percent, 5.9 percent and 1.5 percent of the residual sum" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 360" role="img" aria-label="Three columns for 4, 16 and 64 layers. One layer owns 20.0 percent, 5.9 percent and 1.5 percent of the residual sum" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <style>
     .dl-c0 { animation: dl-c0 10s infinite; } @keyframes dl-c0 { 0%, 4% { opacity: 0; } 6%, 95% { opacity: 1; } 100% { opacity: 0; } }
     .dl-c1 { animation: dl-c1 10s infinite; } @keyframes dl-c1 { 0%, 26% { opacity: 0; } 28%, 95% { opacity: 1; } 100% { opacity: 0; } }
@@ -224,7 +224,7 @@ x = x + self.attn(self.norm1(x))  # norm bounds the input
 
 The input to attention has a fixed scale, so its output stays near a fixed size. But you're adding that output to `x`, which is the ever-growing running sum. Each new layer's signal is a smaller and smaller fraction of the total.
 
-<svg viewBox="0 0 560 366" role="img" aria-label="Stacked bars for layers 1 to 8: the running sum grows by one unit per layer while each new layer adds one unit, so the new layer's share falls from 50 percent to 11 percent" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 366" role="img" aria-label="Stacked bars for layers 1 to 8: the running sum grows by one unit per layer while each new layer adds one unit, so the new layer's share falls from 50 percent to 11 percent" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <style>
     .pn-b0 { animation: pn-b0 10s infinite; } @keyframes pn-b0 { 0%, 2% { opacity: 0; } 4%, 95% { opacity: 1; } 100% { opacity: 0; } }
     .pn-b1 { animation: pn-b1 10s infinite; } @keyframes pn-b1 { 0%, 10% { opacity: 0; } 12%, 95% { opacity: 1; } 100% { opacity: 0; } }
@@ -265,7 +265,7 @@ PreNorm solved gradient flow but not dilution. It made dilution worse.
 
 Fix: let the network **learn** the weights. Use [attention](/blog/how-chatgpt-works#how-attention-works), but attend over **depth** instead of over sequence positions. Before each layer, the network looks at the outputs of all earlier layers and decides which ones matter.
 
-<svg viewBox="0 0 560 344" role="img" aria-label="Two bar charts over 8 earlier outputs. Standard residual gives each 12.5 percent. An example attention residual gives 5, 35, 8, 3, 12, 25, 2 and 10 percent" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 344" role="img" aria-label="Two bar charts over 8 earlier outputs. Standard residual gives each 12.5 percent. An example attention residual gives 5, 35, 8, 3, 12, 25, 2 and 10 percent" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <style>
     .wc-l { animation: wc-l 10s infinite; } @keyframes wc-l { 0%, 2% { opacity: 0; } 4%, 95% { opacity: 1; } 100% { opacity: 0; } }
     .wc-r { animation: wc-r 10s infinite; } @keyframes wc-r { 0%, 30% { opacity: 0; } 32%, 95% { opacity: 1; } 100% { opacity: 0; } }
@@ -309,7 +309,7 @@ RMSNorm (root-mean-square normalization) divides a vector by its RMS. So the sco
 
 $w_l$ is **zero-initialized**. When $w = 0$, all dot products are 0, softmax gives uniform weights. Start from democracy, learn to specialize. LoRA (low-rank adaptation) uses the same trick: its update matrix $B$ starts at zero.
 
-<svg viewBox="0 0 560 352" role="img" aria-label="Depth attention for layer 5 at initialization: five sources v0 to v4, keys are RMSNorm of each source, the zero query gives every score 0, softmax gives every source weight 0.2, and h5 is the average of the five raw sources" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 352" role="img" aria-label="Depth attention for layer 5 at initialization: five sources v0 to v4, keys are RMSNorm of each source, the zero query gives every score 0, softmax gives every source weight 0.2, and h5 is the average of the five raw sources" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <style>
     .da-v { animation: da-v 10s infinite; } @keyframes da-v { 0%, 2% { opacity: 0; } 4%, 95% { opacity: 1; } 100% { opacity: 0; } }
     .da-k { animation: da-k 10s infinite; } @keyframes da-k { 0%, 16% { opacity: 0; } 18%, 95% { opacity: 1; } 100% { opacity: 0; } }
@@ -374,7 +374,7 @@ Block AttnRes is the version Moonshot trains at scale. Split the 64 layers into 
 - Layers 9-16: each layer attends over $\{b_0, b_1\}$ plus the partial sum. After layer 16, it becomes $b_2$
 - ...repeat. A layer in the last block attends over at most 9 sources: $b_0$ to $b_7$ plus the partial sum
 
-<svg viewBox="0 0 560 354" role="img" aria-label="Block attention residuals with 12 layers in blocks of 4. Layer 11 attends over the embedding b0, the block sums b1 and b2, and the partial sum of layers 9 and 10, then adds its output to the partial sum" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 560 354" role="img" aria-label="Block attention residuals with 12 layers in blocks of 4. Layer 11 attends over the embedding b0, the block sums b1 and b2, and the partial sum of layers 9 and 10, then adds its output to the partial sum" style="width:100%;max-width:520px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <style>
     .bl-strip { animation: bl-strip 10s infinite; } @keyframes bl-strip { 0%, 2% { opacity: 0; } 4%, 95% { opacity: 1; } 100% { opacity: 0; } }
     .bl-src { animation: bl-src 10s infinite; } @keyframes bl-src { 0%, 22% { opacity: 0; } 24%, 95% { opacity: 1; } 100% { opacity: 0; } }

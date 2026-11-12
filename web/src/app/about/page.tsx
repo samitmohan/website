@@ -21,7 +21,7 @@ export default function About() {
         </figure>
       </div>
 
-      <div className="space-y-5 text-[16px] leading-[1.75]">
+      <div className="space-y-5 text-[16px] leading-[1.6] text-[color:var(--prose)]">
         <p>
           I am an AI scientist at <a className="link" href="https://beltech.ai">beltech.ai</a>, working on building models and
           optimising inference for security, surveillance, and traffic management across 27 cities, processing 300 cameras 24/7,

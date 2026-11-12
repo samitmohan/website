@@ -242,7 +242,7 @@ Fewer tokens per sentence = less compute per request. Token efficiency is a real
   border-radius: 8px;
   padding: 20px 24px;
   margin: 20px 0;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 .anim-label {
   color: var(--cg-muted);
@@ -266,7 +266,7 @@ Fewer tokens per sentence = less compute per request. Token efficiency is a real
 }
 .token-count {
   color: var(--cg-muted2);
-  font-size: 12px;
+  font-size: 13px;
   margin: 12px 0 0 0;
   opacity: 0;
   animation: fadeUp 0.3s 2.5s forwards;
@@ -381,7 +381,7 @@ For a deeper look at how residual connections and attention interact across laye
 .atk {
   padding: 6px 14px;
   border-radius: 4px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 600;
   border: 1px solid var(--cg-blue-border);
@@ -398,7 +398,7 @@ For a deeper look at how residual connections and attention interact across laye
 #atk5 { animation-delay: 1.1s; background: var(--cg-purple-bg); border-color: var(--cg-purple-border); color: var(--cg-purple); }
 .attn-caption {
   color: var(--cg-muted2);
-  font-size: 12px;
+  font-size: 13px;
   margin: 12px 0 0 0;
   opacity: 0;
   animation: fadeUp 0.3s 1.5s forwards;
@@ -489,8 +489,8 @@ window._anims = window._anims || {};
   align-items: center;
   justify-content: center;
   border-radius: 3px;
-  font-family: monospace;
-  font-size: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 600;
   border: 1px solid;
   white-space: nowrap;
@@ -502,13 +502,13 @@ window._anims = window._anims || {};
 .ctx-win-meta {
   display: flex;
   justify-content: space-between;
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--cg-muted3);
 }
 .ctx-win-note {
   color: var(--cg-muted2);
-  font-size: 12px;
+  font-size: 13px;
   margin: 10px 0 0;
   transition: color 0.6s;
 }
@@ -615,14 +615,14 @@ window._anims = window._anims || {};
   background: var(--cg-blue-bg);
   border: 1px solid var(--cg-blue-border);
   color: var(--cg-blue);
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 700;
   padding: 5px 14px;
   border-radius: 5px;
 }
 .moe-router-lbl {
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--cg-green);
   margin: 5px 0 2px;
@@ -640,7 +640,7 @@ window._anims = window._anims || {};
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
   background: var(--cg-bg-alt);
@@ -656,9 +656,9 @@ window._anims = window._anims || {};
 }
 .moe-note {
   color: var(--cg-muted2);
-  font-size: 12px;
+  font-size: 13px;
   margin: 12px 0 0;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 </style>
 
@@ -760,7 +760,7 @@ The first term maximizes reward. The second term keeps the model close to the SF
 .rstep {
   padding: 8px 18px;
   border-radius: 6px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
@@ -768,7 +768,7 @@ The first term maximizes reward. The second term keeps the model close to the SF
   animation: fadeUp 0.3s forwards;
 }
 .rs-arrow {
-  color: var(--cg-green-border);
+  color: var(--cg-muted);
   font-size: 16px;
   margin-left: 20px;
   opacity: 0;
@@ -784,7 +784,7 @@ The first term maximizes reward. The second term keeps the model close to the SF
 .ra2 { animation-delay: 0.8s; }
 .ra3 { animation-delay: 1.2s; }
 .ra4 { animation-delay: 1.6s; }
-.ra5 { animation-delay: 2.0s; color: var(--cg-orange-border); }
+.ra5 { animation-delay: 2.0s; color: var(--cg-orange); }
 </style>
 
 | Stage | Purpose | Data | Objective |
@@ -910,7 +910,7 @@ window._anims = window._anims || {};
   border-radius: 8px;
   padding: 20px 24px;
   margin: 20px 0;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 .ag-seq {
   display: flex;
@@ -928,7 +928,7 @@ window._anims = window._anims || {};
   opacity: 0; animation: fadeUp 0.3s forwards;
 }
 .ag-cursor { color: var(--cg-blue); animation: blink 0.9s infinite; margin-left: 2px; }
-.ag-note { color: var(--cg-muted2); font-size: 12px; margin: 10px 0 0; }
+.ag-note { color: var(--cg-muted2); font-size: 13px; margin: 10px 0 0; }
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 </style>
 
@@ -1098,7 +1098,7 @@ Decoding strategy comparison:
   font-size: 11px;
   color: var(--cg-muted);
   white-space: nowrap;
-  font-family: monospace;
+  font-family: var(--font-mono);
 }
 .b1 { background: var(--cg-green-border); animation-delay: 0.1s; }
 .b2 { background: var(--cg-blue-border); animation-delay: 0.2s; }
@@ -1109,7 +1109,7 @@ Decoding strategy comparison:
 .b6 { animation-delay: 0.6s; }
 .topp-note {
   color: var(--cg-muted2);
-  font-size: 12px;
+  font-size: 13px;
   margin: 28px 0 0 0;
   opacity: 0;
   animation: fadeUp 0.3s 1.2s forwards;
@@ -1161,7 +1161,7 @@ One request, start to finish.
 .pstep {
   padding: 10px 14px;
   border-radius: 6px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
   text-align: center;
@@ -1170,12 +1170,12 @@ One request, start to finish.
   animation: fadeUp 0.3s forwards;
 }
 .ps-sub {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   opacity: 1;
 }
 .ps-arrow {
-  color: var(--cg-muted4);
+  color: var(--cg-muted);
   font-size: 18px;
   opacity: 0;
   animation: fadeUp 0.2s forwards;
@@ -1452,7 +1452,7 @@ Without a cache, decode step n reruns all n previous tokens to rebuild their K/V
   color: var(--cg-green);
   padding: 5px 12px;
   border-radius: 4px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
 }
 .decode-tokens {
@@ -1467,14 +1467,14 @@ Without a cache, decode step n reruns all n previous tokens to rebuild their K/V
   color: var(--cg-blue);
   padding: 5px 10px;
   border-radius: 4px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   opacity: 0;
   animation: fadeUp 0.3s forwards;
 }
 .kv-note {
   color: var(--cg-muted2);
-  font-size: 12px;
+  font-size: 13px;
   margin: 10px 0 0 0;
   opacity: 0;
   transition: opacity 0.4s;
@@ -1513,23 +1513,23 @@ Static batching waits for every request in a batch to finish before it starts th
   margin: 20px 0;
 }
 .cbt-heading {
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   color: var(--cg-muted);
   margin: 0 0 8px 0;
 }
 .cbt-grid { display: flex; flex-direction: column; gap: 4px; }
 .cbt-row { display: flex; align-items: center; gap: 8px; }
-.cbt-lbl { font-family: monospace; font-size: 11px; color: var(--cg-muted3); width: 44px; flex-shrink: 0; }
+.cbt-lbl { font-family: var(--font-mono); font-size: 11px; color: var(--cg-muted3); width: 44px; flex-shrink: 0; }
 .cbt-track { display: flex; flex: 1; gap: 2px; height: 32px; }
 .cbt-blk {
   display: flex; align-items: center; justify-content: center;
-  border-radius: 4px; font-family: monospace; font-size: 12px; font-weight: 700;
+  border-radius: 4px; font-family: var(--font-mono); font-size: 12px; font-weight: 700;
   flex: 1;
 }
 .cbt-idle {
   display: flex; align-items: center; justify-content: center;
-  border-radius: 4px; font-family: monospace; font-size: 10px; font-weight: 400;
+  border-radius: 4px; font-family: var(--font-mono); font-size: 11px; font-weight: 400;
   flex: 1;
   background: var(--cg-bg-alt); border: 1px dashed var(--cg-border); color: var(--cg-muted);
 }
@@ -1548,7 +1548,7 @@ Static batching waits for every request in a batch to finish before it starts th
 .cba2 { opacity: 0; animation: fadeUp 0.4s 0.7s forwards; }
 .cba3 { opacity: 0; animation: fadeUp 0.4s 1.3s forwards; }
 .cbt-note {
-  color: var(--cg-muted2); font-size: 12px; margin: 10px 0 0;
+  color: var(--cg-muted2); font-size: 13px; margin: 10px 0 0;
   opacity: 0; animation: fadeUp 0.3s 1.8s forwards;
 }
 </style>
@@ -1626,7 +1626,7 @@ If the large model rejects a draft token, it discards the rest of the draft and 
   gap: 8px;
 }
 .spec-label {
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   color: var(--cg-muted2);
   width: 90px;
@@ -1640,7 +1640,7 @@ If the large model rejects a draft token, it discards the rest of the draft and 
 .stoken {
   padding: 4px 10px;
   border-radius: 4px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 600;
   opacity: 0;
@@ -1661,7 +1661,7 @@ If the large model rejects a draft token, it discards the rest of the draft and 
 .st10 { animation-delay: 2.6s; }
 .spec-note {
   color: var(--cg-muted2);
-  font-size: 12px;
+  font-size: 13px;
   margin: 14px 0 0 0;
   opacity: 0;
   animation: fadeUp 0.3s 3.0s forwards;
@@ -1747,7 +1747,7 @@ window._anims = window._anims || {};
 }
 .flash-side { flex: 1; max-width: 180px; }
 .flash-side-lbl {
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   color: var(--cg-muted);
   margin: 0 0 8px;
@@ -1769,7 +1769,7 @@ window._anims = window._anims || {};
 .fcell-sram { background: var(--cg-green-bg); border-color: var(--cg-green-border); box-shadow: 0 0 5px var(--cg-green-border)80; }
 .fcell-done { background: var(--cg-green-bg); border-color: var(--cg-green-border); }
 .flash-mem-lbl {
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   margin: 8px 0 0;
   text-align: center;
@@ -1778,7 +1778,7 @@ window._anims = window._anims || {};
 .smem-lbl { color: var(--cg-green); }
 .flash-note {
   color: var(--cg-muted2);
-  font-size: 12px;
+  font-size: 13px;
   margin: 10px 0 0;
 }
 </style>
@@ -1907,7 +1907,7 @@ Prefill and decode have different hardware requirements:
 
 Run them on separate GPU pools:
 
-<svg viewBox="0 0 360 212" role="img" aria-label="Disaggregated prefill and decode" style="width:100%;max-width:440px;height:auto;display:block;margin:24px auto;font-family:var(--font-geist-sans),ui-sans-serif,system-ui,sans-serif">
+<svg viewBox="0 0 360 212" role="img" aria-label="Disaggregated prefill and decode" style="width:100%;max-width:440px;height:auto;display:block;margin:24px auto;font-family:var(--font-sans),ui-sans-serif,system-ui,sans-serif">
   <defs><marker id="cg-ah" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><path d="M1,1 L8,5 L1,9" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/></marker></defs>
   <rect x="4" y="16" width="352" height="72" rx="10" fill="rgba(25,113,194,0.14)" stroke="currentColor" stroke-opacity="0.25"/>
   <text x="180" y="44" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">Prefill pool · high-compute GPUs</text>
@@ -1984,7 +1984,7 @@ Next-token prediction on trillions of tokens is a simple objective. The weights 
   background: var(--hairline);
   border: 0;
   color: var(--ink);
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   cursor: pointer;
   padding: 3px 10px;

@@ -1,0 +1,186 @@
+/* The minitorch paper (src/paper/minitorch) inside the site's .prose. The site sets the type, colours, links, lists,
+   code and tables, and its dark theme; this sheet adds only what a paper has and a post does not: the abstract,
+   numbered sections, numbered figures and tables, the replayed figures, references. Everything sits on the site's
+   tokens. The --c-* colours are the charts' data colours, read by figures/palette.ts, checked with the dataviz
+   validator against the page in each theme. */
+
+.paper {
+  --c-ink: var(--ink);
+  --c-muted: var(--muted);
+  --c-rule: var(--hairline);
+  --c-bg: var(--bg);
+  --c-fwd: #2456b8;   /* forward values, minitorch */
+  --c-grad: #a3266f;  /* gradients, the reference */
+  --c-gray: #b9c0c7;  /* earlier attempts */
+  --c-cpu: #2a78d6;
+  --c-metal: #eb6834;
+  --c-cuda: #1baf7a;
+  --c-ramp1: #6b8fd6; /* scaling budgets, smallest to largest */
+  --c-ramp2: #3d68c4;
+  --c-ramp3: #1d3f8f;
+  --c-ok: #2e7d4f;
+  --c-bad: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .paper {
+    --c-fwd: #5f8fe8; --c-grad: #d9589a; --c-gray: #4a4f55;
+    --c-cpu: #4a8ee6; --c-metal: #e0703a; --c-cuda: #20a875;
+    --c-ramp1: #3a64c0; --c-ramp2: #6b93e6; --c-ramp3: #a8c2f4;
+    --c-ok: #5cc287; --c-bad: #ff6b5e;
+  }
+}
+:root[data-theme="dark"] .paper {
+  --c-fwd: #5f8fe8; --c-grad: #d9589a; --c-gray: #4a4f55;
+  --c-cpu: #4a8ee6; --c-metal: #e0703a; --c-cuda: #20a875;
+  --c-ramp1: #3a64c0; --c-ramp2: #6b93e6; --c-ramp3: #a8c2f4;
+  --c-ok: #5cc287; --c-bad: #ff6b5e;
+}
+
+/* rhythm: the .prose rule spaces its own children; the paper's blocks sit one level down. Zero specificity, so the
+   site's heading margins still win. */
+:where(.paper, .paper section) > * + * { margin-top: 1.15em; }
+
+.paper h2 span { color: var(--muted); font-weight: 400; margin-right: 0.45em; font-variant-numeric: tabular-nums; }
+.paper .muted { color: var(--muted); }
+.paper .error { color: var(--c-bad); }
+.paper .code { font-family: var(--font-mono); font-size: 13px; }
+.paper .eq { overflow-x: auto; overflow-y: hidden; margin-block: 1em; }
+/* inline code never breaks inside itself (c = a @ b stays on one line); on a phone it is set a little smaller, so the
+   longest, a 39-character results path, still fits a 360px column (paper.mjs checks no element is wider than the screen) */
+.paper :not(pre) > code { white-space: nowrap; }
+@media (max-width: 400px) { .paper :not(pre, figcaption) > code { font-size: 0.78em; } }  /* captions keep 0.84em: 11px is the floor */
+.paper a.cite { text-decoration: none; color: var(--accent); font-family: var(--font-sans); font-size: 0.8em; }
+
+/* abstract and asides: the site's surface box */
+.paper .tldr, .paper .aside { display: block; background: var(--surface); border-radius: var(--radius); padding: 16px 20px; }
+.paper :where(.tldr, .aside) > * + * { margin-top: 0.8em; }
+.paper .aside > b { display: block; font-family: var(--font-sans); font-size: 15px; color: var(--ink); }
+.paper .aside ul { padding-left: 1.2em; }
+.paper .pending { color: var(--muted); border-left: 2px solid var(--hairline); padding-left: 12px; }
+
+/* figures and tables: numbered, captioned, and set in the sans like every small thing in a post */
+.paper figure { margin-block: 2em; font-family: var(--font-sans); font-size: 15px; line-height: 1.5; }
+.paper figure figcaption { font-size: 14px; color: var(--body); text-wrap: balance; max-width: 34em; margin-inline: auto; }
+.paper figure figcaption b { color: var(--ink); font-weight: 600; }
+.paper figure figcaption.above { margin: 0 0 0.6em; }
+.paper td.num, .paper th.num { text-align: right; white-space: nowrap; }
+.paper td small { display: block; font-size: 12px; color: var(--muted); }
+.paper details { margin-top: 8px; }
+.paper details summary { cursor: pointer; color: var(--muted); font-family: var(--font-sans); font-size: 14px; }
+.paper .image-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.paper .image-pair img { width: 100%; height: auto; display: block; }
+.paper .image-pair span { display: block; text-align: center; font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+/* figure 1: three results */
+.paper .teaser { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.paper .teaser > div { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--hairline); }
+.paper .teaser b { font-size: 26px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.paper .teaser span { font-size: 14px; line-height: 1.35; color: var(--body); }
+.paper .spark { height: 72px; margin-bottom: 8px; }
+.paper .bars-mini { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.paper .bars-mini div { height: 10px; }
+.paper .bars-mini span { display: block; height: 100%; border-radius: 0 3px 3px 0; }
+
+/* controls in the replayed figures: the site's soft grey chips, accent-filled when selected. Zero specificity past
+   .paper, so each figure's own button rules win. */
+.paper .row { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+.paper :where(label, .field) { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; color: var(--muted); }
+.paper :where(button) {
+  font: inherit; font-family: var(--font-sans); font-size: 14px; color: var(--ink);
+  background: var(--surface-2); border-radius: var(--radius); padding: 6px 12px; cursor: pointer;
+}
+.paper :where(button:hover:not(:disabled)) { background: color-mix(in srgb, var(--ink) 10%, var(--bg)); }
+.paper :where(button[aria-pressed="true"]) { background: var(--accent); color: var(--bg); }
+.paper :where(button:disabled) { opacity: 0.55; cursor: progress; }
+.paper :where(select, input) {
+  width: 100%; max-width: 100%; font: inherit; font-family: var(--font-sans); font-size: 15px; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius); padding: 6px 10px;
+}
+.paper .runs, .paper .pretokens { display: flex; flex-wrap: wrap; gap: 6px; }
+.paper .pretokens button { font-family: var(--font-mono); font-size: 13px; white-space: pre; }
+.paper .legend { display: flex; gap: 16px; font-size: 13px; }
+.paper .legend .v { color: var(--c-fwd); }
+.paper .legend .g { color: var(--c-grad); }
+.paper .hero-chart { height: 380px; }
+.paper .bibtex { position: relative; }
+.paper .bibtex button { position: absolute; top: 8px; right: 8px; }
+
+/* figure 2: the autograd graph */
+.paper .dag { height: 320px; background: var(--surface); border-radius: var(--radius); }
+.paper .op-node { background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 6px; padding: 6px 10px; min-width: 120px; font-size: 13px; }
+.paper .op-node.leaf { border-style: dashed; }
+.paper .op-node.root { border-width: 2px; }
+.paper .op-node strong { display: block; font-size: 15px; }
+.paper .op-node .v { color: var(--c-fwd); }
+.paper .op-node .g { color: var(--c-grad); }
+.paper .react-flow__handle { background: var(--ink); border-color: var(--paper); }
+.paper .react-flow__attribution { background: transparent; font-size: 12px; }
+.paper .react-flow__attribution a { color: var(--muted); }
+
+/* figure 3: gradient checks */
+.paper .checks { columns: 3 180px; font-size: 13px; list-style: none; padding: 0; }
+.paper .checks .ok { color: var(--c-ok); }
+.paper .checks .fail { color: var(--c-bad); }
+
+/* figure 5: tokens and merges */
+.paper .tokens { display: flex; flex-wrap: wrap; gap: 3px; }
+.paper .tokens .tok { background: var(--surface); border: 1px solid var(--hairline); border-radius: 4px; padding: 1px 5px; white-space: pre; }
+.paper .tokens .tok:nth-child(even) { background: color-mix(in srgb, var(--c-fwd) 14%, var(--bg)); }
+/* token ids: 12px is the site's floor in Source Sans 3; --body holds AA on the blue-tinted boxes */
+.paper .tokens .tok small { color: var(--body); font-size: 12px; margin-left: 4px; font-family: var(--font-sans); }
+.paper .ladder { display: flex; flex-direction: column; gap: 4px; }
+.paper .ladder ol { margin: 0; padding-left: 2.2em; display: flex; flex-direction: column; gap: 4px; }
+
+/* figure 6: attention heads */
+.paper .attention-heads { display: flex; flex-direction: column; gap: 12px; }
+.paper .head-grid { display: grid; gap: 3px; align-items: center; overflow-x: auto; }
+.paper .head-grid .layer-label { font-size: 13px; color: var(--muted); padding-right: 8px; white-space: nowrap; }
+.paper .head-grid .thumb { padding: 0; background: none; border: 2px solid transparent; border-radius: 3px; line-height: 0; }
+.paper .head-grid .thumb.picked { border-color: var(--accent); }
+.paper .head-grid canvas { width: 34px; height: 34px; border: 1px solid var(--hairline); }
+.paper .head-detail { overflow-x: auto; }
+.paper .head-detail svg { display: block; margin: 8px auto 0; }
+
+/* figures 8, 12, 16, 17: generated text, chat, retrieval, the agent */
+.paper .output { white-space: pre-wrap; background: var(--surface); border-left: 2px solid var(--c-fwd); padding: 12px 16px; font-size: 16px; }
+.paper .output .prompt { font-weight: 600; color: var(--ink); }
+.paper .chat { display: flex; flex-direction: column; gap: 12px; }
+.paper .chat .turns { display: flex; flex-direction: column; gap: 8px; max-height: 480px; overflow-y: auto; background: var(--surface); border-radius: var(--radius); padding: 12px; }
+.paper .chat .turn { max-width: 88%; border-radius: 8px; padding: 8px 12px; }
+.paper .chat .turn p { margin: 0; white-space: pre-wrap; font-size: 15px; }
+.paper .chat .turn small { color: var(--muted); font-size: 12px; }
+.paper .chat .turn.user { align-self: flex-end; background: color-mix(in srgb, var(--c-fwd) 14%, var(--bg)); }
+.paper .chat .turn.assistant { align-self: flex-start; background: var(--paper); border-left: 2px solid var(--c-grad); }
+.paper .demo .grow { flex: 1 1 320px; }
+.paper .demo .answer { font-size: 17px; }
+.paper .demo .passage { margin: 6px 0; }
+.paper .demo .passage p { font-size: 14px; margin: 6px 0 0; }
+.paper .demo .trace { padding-left: 20px; }
+.paper .demo .trace pre { white-space: pre-wrap; font-size: 13px; margin: 4px 0 10px; padding: 8px 12px; }
+
+/* figure 11: training step bars */
+.paper .bars { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.paper .bars li { display: grid; grid-template-columns: 200px minmax(0, 1fr) 120px; gap: 12px; align-items: center; font-size: 13px; }
+.paper .bars .track { height: 16px; }
+.paper .bars .track span { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+
+/* sample story, glossary, references */
+.paper .sample { border-left: 2px solid var(--c-grad); padding-left: 16px; }
+.paper .sample small { color: var(--muted); font-family: var(--font-sans); font-size: 13px; }
+.paper .sample p { white-space: pre-wrap; }
+.paper .glossary { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.paper .glossary > div { display: contents; }
+.paper .glossary dt { font-weight: 600; color: var(--ink); }
+.paper .glossary dd { margin: 0; }
+.paper .refs { padding-left: 1.6em; font-family: var(--font-sans); font-size: 14px; line-height: 1.5; }
+.paper .refs li { margin-bottom: 6px; scroll-margin-top: 96px; }
+.paper .refs li:target { background: var(--accent-soft); }
+
+@media (max-width: 640px) {
+  .paper .teaser { grid-template-columns: 1fr; }
+  .paper .glossary { grid-template-columns: 1fr; }
+  .paper .glossary dd { margin-bottom: 8px; }
+  .paper .bars li { grid-template-columns: minmax(0, 1fr) auto; }
+  .paper .bars li > span:first-child { grid-column: 1 / -1; }
+  .paper .image-pair { grid-template-columns: 1fr; }
+}

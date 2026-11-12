@@ -4,7 +4,7 @@
   padding: 16px;
   margin: 24px 0;
   background: var(--card, #18181b);
-  font-family: var(--font-jetbrains-mono, ui-monospace, SFMono-Regular, monospace);
+  font-family: var(--font-mono);
   font-size: 12px;
   color: var(--foreground, #e5e7eb);
 }
@@ -21,7 +21,7 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  font-family: var(--font-space-grotesk, sans-serif);
+  font-family: var(--font-sans);
   font-size: 12px;
   color: var(--muted-foreground, #9ca3af);
 }
@@ -37,7 +37,7 @@
 }
 #lru-fib button {
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   padding: 4px 10px;
   background: transparent;
   border: 1px solid var(--border, #2a2a2a);
@@ -58,7 +58,7 @@
   display: flex;
   gap: 18px;
   flex-wrap: wrap;
-  font-family: var(--font-space-grotesk, sans-serif);
+  font-family: var(--font-sans);
   color: var(--muted-foreground, #9ca3af);
   font-size: 12px;
   margin-bottom: 12px;
@@ -77,10 +77,10 @@
 #lru-fib .lf-legend {
   display: flex;
   gap: 14px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted-foreground, #9ca3af);
   margin-top: 10px;
-  font-family: var(--font-space-grotesk, sans-serif);
+  font-family: var(--font-sans);
 }
 #lru-fib .lf-dot {
   display: inline-block;

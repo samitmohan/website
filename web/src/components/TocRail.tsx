@@ -30,7 +30,7 @@ export function TocRail({ toc }: { toc: Heading[] }) {
       inert={hidden}
     >
       <p className="meta">contents</p>
-      <ol className="mt-3 space-y-1.5 border-l border-hairline text-[12px] leading-snug">
+      <ol className="mt-3 space-y-1.5 border-l border-hairline text-[13px] leading-snug">
         {toc.map((h) => (
           <li key={h.id}>
             <a

@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function Blog() {
-  return <PostList tab="technical" posts={getAllPosts()} />;
+  return <PostList posts={getAllPosts()} />;
 }

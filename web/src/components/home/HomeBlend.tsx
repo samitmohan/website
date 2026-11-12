@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LossSurfaceLazy as LossSurface } from "@/components/LossSurfaceLazy";
 import { Page } from "@/components/Page";
 import { LabCards } from "@/components/LabCards";
-import { BIO, EMAIL, FEATURED, HANDLE, LAB } from "@/content/site";
+import { EMAIL, FEATURED, HANDLE, LAB } from "@/content/site";
 import { deferScripts } from "@/lib/defer-scripts";
 import { formatPostDate, getPost } from "@/lib/blog";
 
@@ -28,7 +28,6 @@ export function HomeBlend() {
           I&apos;m <span className="text-ink underline decoration-dotted decoration-muted underline-offset-4">Samit</span>, an AI
           scientist at <a className="link" href="https://beltech.ai">beltech.ai</a>.
         </h1>
-        <p className="mt-2 text-[22px] leading-snug">{BIO}</p>
       </header>
       <div className="mt-6 text-[15px]">
         Say hi at <a className="chip" href={`mailto:${EMAIL}`}>{EMAIL}</a> or find me as{" "}

@@ -47,7 +47,7 @@ export default async function Interviews() {
         <nav aria-label="Sections" className="flex flex-wrap gap-1.5">
           {sections.map((s, i) => (
             <a key={s.id} href={`#${s.id}`} className="pill" data-iv-chip={s.id}>
-              <span className="font-mono text-[11px] opacity-60">{String(i + 1).padStart(2, "0")}</span> {s.title}
+              <span className="font-mono text-[12px] opacity-60">{String(i + 1).padStart(2, "0")}</span> {s.title}
             </a>
           ))}
         </nav>
@@ -109,10 +109,10 @@ function QA({ q, id }: { q: Question; id: string }) {
             <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </summary>
-        <div className="prose iv-answer pb-5 pl-[3.25rem] text-[15px]">
+        <div className="prose iv-answer pb-5 pl-[3.25rem]">
           <div dangerouslySetInnerHTML={{ __html: q.a }} />
           {q.codeHtml && <div dangerouslySetInnerHTML={{ __html: q.codeHtml }} />}
-          {q.tags.length > 0 && <p className="!mt-4 font-mono text-[11px] text-muted">{q.tags.join(" · ")}</p>}
+          {q.tags.length > 0 && <p className="meta !mt-4">{q.tags.join(" · ")}</p>}
         </div>
       </details>
     </li>

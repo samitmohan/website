@@ -68,7 +68,7 @@ export function Garden({ text, palette, clearKey }: { text: string; palette: num
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let W = 0, H = 0, dpr = 1, raf = 0, on = false, uid = 1, lastFrame = -1;
     let box = { x: 0, y: 0, w: 0, h: 0 };
-    let font = "Georgia";
+    let font = "system-ui";
     let last: [number, number] | null = null;
 
     const resize = () => {
@@ -201,10 +201,10 @@ export function Garden({ text, palette, clearKey }: { text: string; palette: num
         g.textAlign = "center";
         g.textBaseline = "middle";
         let size = box.h * 0.72;
-        g.font = `${size}px ${font}`;
+        g.font = `700 ${size}px ${font}`;
         while (g.measureText(text).width > box.w * 0.86 && size > 10) {
           size -= 2;
-          g.font = `${size}px ${font}`;
+          g.font = `700 ${size}px ${font}`;
         }
         g.fillText(text, box.x + box.w / 2 + j(5), box.y + box.h / 2 + size * 0.05 + j(6));
       };
@@ -239,7 +239,7 @@ export function Garden({ text, palette, clearKey }: { text: string; palette: num
       if (still) paint(performance.now());
     };
     repaint.current = () => paint(performance.now());
-    font = getComputedStyle(document.documentElement).getPropertyValue("--font-gloock").trim() || "Georgia";
+    font = getComputedStyle(document.documentElement).getPropertyValue("--font-source-sans").trim() || "system-ui";
     resize();
     paint(performance.now());
     document.fonts?.ready.then(() => paint(performance.now()));

@@ -7,6 +7,17 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "fun.samitmohan.in"
+        }
+      ],
+      "destination": "https://samitmohan.github.io/",
+      "permanent": true
+    },
+    {
       "source": "/rss.xml",
       "destination": "/blog/rss.xml",
       "permanent": true
@@ -28,7 +39,7 @@
     },
     {
       "source": "/fun",
-      "destination": "/blog/personal",
+      "destination": "https://samitmohan.github.io/blog/",
       "permanent": true
     },
     {
@@ -38,30 +49,43 @@
     },
     {
       "source": "/lab",
-      "destination": "/things",
+      "destination": "https://samitmohan.github.io/",
       "permanent": true
     },
     {
       "source": "/shelf",
-      "destination": "/things",
+      "destination": "https://samitmohan.github.io/",
       "permanent": true
     },
     {
       "source": "/photos",
-      "destination": "/things",
+      "destination": "https://samitmohan.github.io/",
       "permanent": true
-    }
-  ],
-  "rewrites": [
+    },
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "fun.samitmohan.in"
-        }
-      ],
-      "destination": "/blog/personal"
+      "source": "/things",
+      "destination": "https://samitmohan.github.io/",
+      "permanent": true
+    },
+    {
+      "source": "/blog/personal",
+      "destination": "https://samitmohan.github.io/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/blog/things-i-like",
+      "destination": "https://samitmohan.github.io/blog/things-i-like/",
+      "permanent": true
+    },
+    {
+      "source": "/blog/week-in-bombay",
+      "destination": "https://samitmohan.github.io/blog/week-in-bombay/",
+      "permanent": true
+    },
+    {
+      "source": "/blog/week-in-goa",
+      "destination": "https://samitmohan.github.io/blog/week-in-goa/",
+      "permanent": true
     }
   ],
   "headers": [
