@@ -160,36 +160,44 @@ await check("interviews: noindex, search and level filter narrow the list, a que
   return `${all} questions, "kv cache" -> ${searched}, hard -> ${hard}`;
 });
 
-await check("default accent is frank ocean's head; choosing crimson sticks after a reload", async (page) => {
+// The crayon box starts tucked away (layout.tsx ships data-crayons="hidden"); its sticks are inert until shown.
+const showCrayons = async (page) => {
+  await page.getByRole("button", { name: "show the crayons" }).click();
+  await page.waitForTimeout(450);
+};
+
+await check("default accent is ubuntu purple; choosing crimson sticks after a reload", async (page) => {
   await page.goto(base + "/about");
+  await showCrayons(page);
   const state = () => page.evaluate(() => [document.documentElement.dataset.accent ?? "none", getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()]);
   const [attr, light] = await state();
-  expect(attr === "blonde" && light === "#4b6d00", `first visit: data-accent ${attr}, accent ${light}`);
-  const checked = await page.getByRole("radio", { name: "site colour: frank ocean's head" }).getAttribute("aria-checked");
-  expect(checked === "true", `wheel shows frank ocean's head checked: ${checked}`);
+  expect(attr === "ubuntu" && light === "#77216f", `first visit: data-accent ${attr}, accent ${light}`);
+  const checked = await page.getByRole("radio", { name: "site colour: ubuntu purple" }).getAttribute("aria-checked");
+  expect(checked === "true", `wheel shows ubuntu purple checked: ${checked}`);
   await page.getByRole("button", { name: "switch light and dark" }).click();
   await page.waitForTimeout(800);
   const [, dark] = await state();
-  expect(dark === "#b9e85c", `dark-mode accent ${dark}`);
+  expect(dark === "#e08fd3", `dark-mode accent ${dark}`);
   await page.getByRole("radio", { name: "site colour: crimson red" }).click();
   await page.reload();
   const [after, red] = await state();
   expect(after === "none" && red === "#ff4d6d", `after choosing crimson and reloading: data-accent ${after}, accent ${red}`);
-  return `blonde ${light} light / ${dark} dark; crimson kept as ${red}`;
+  return `ubuntu ${light} light / ${dark} dark; crimson kept as ${red}`;
 });
 
 await check("phone: the corner knob fans the colours out and one sticks after a reload", async (page) => {
   await page.goto(base + "/about");
   await page.getByRole("button", { name: "colour and light switches" }).click();
   await page.waitForTimeout(600);
-  await page.getByRole("radio", { name: "site colour: ubuntu purple" }).click();
+  await page.getByRole("radio", { name: "site colour: darth vader black" }).click();
   await page.reload();
-  expect((await page.getAttribute("html", "data-accent")) === "ubuntu", "accent not restored on reload");
-  return "ubuntu kept";
+  expect((await page.getAttribute("html", "data-accent")) === "vader", "accent not restored on reload");
+  return "vader kept";
 }, { viewport: { width: 390, height: 844 } });
 
 await check("left rail: a crayon changes the accent and it survives a reload", async (page) => {
   await page.goto(base + "/about");
+  await showCrayons(page);
   const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
   const before = await accent();
   await page.getByRole("radio", { name: "site colour: swag blue" }).click();
@@ -200,11 +208,16 @@ await check("left rail: a crayon changes the accent and it survives a reload", a
   return `${before} -> ${after}`;
 });
 
-await check("left rail: ‹ hides the crayons, the choice survives a reload, and › brings them back", async (page) => {
+await check("left rail: the crayons start hidden, › shows them, ‹ hides them, and each choice survives a reload", async (page) => {
   await page.goto(base + "/about");
   const box = page.locator("#crayon-box");
   const left = async () => (await box.boundingBox()).x + (await box.boundingBox()).width;
-  expect((await left()) > 40, "the crayons start hidden");
+  expect((await left()) <= 0, `first visit: the crayons reach ${await left()}px in`);
+  expect(await box.evaluate((el) => el.inert), "first visit: hidden crayons can take focus");
+  await showCrayons(page);
+  expect((await left()) > 40, "› did not bring the crayons out");
+  await page.reload();
+  expect((await page.getAttribute("html", "data-crayons")) === null, "shown crayons hid again after a reload");
   await page.getByRole("button", { name: "hide the crayons" }).click();
   await page.waitForTimeout(450);
   expect((await left()) <= 0, `the crayons still reach ${await left()}px in`);
@@ -213,10 +226,7 @@ await check("left rail: ‹ hides the crayons, the choice survives a reload, and
   expect(moon && moon.x >= 0, "the light switch went with the crayons");
   await page.reload();
   expect((await page.getAttribute("html", "data-crayons")) === "hidden", "hidden crayons came back after a reload");
-  await page.getByRole("button", { name: "show the crayons" }).click();
-  await page.waitForTimeout(450);
-  expect((await left()) > 40, "› did not bring the crayons back");
-  return "hidden, kept, shown";
+  return "hidden first, shown and kept, hidden and kept";
 });
 
 await check("phone: the colour knob drops out of view while reading down, and comes back on scrolling up", async (page) => {
@@ -283,16 +293,21 @@ await check("j and k step through post headings, t goes to the top", async (page
 
 await check("a crayon wears down each time it is picked", async (page) => {
   await page.goto(base + "/about");
+  await showCrayons(page);
+  // ubuntu starts selected and pulled 20px further out; measure it unselected, as it ends.
+  await page.getByRole("radio", { name: "site colour: crimson red" }).first().click();
+  await page.waitForTimeout(400);
   const width = () => page.evaluate(() => {
     const b = document.querySelector('[role=radio][aria-label="site colour: ubuntu purple"] svg');
     return b.getBoundingClientRect().right;
   });
   const before = await width();
-  for (const name of ["ubuntu purple", "swag blue", "ubuntu purple", "swag blue", "ubuntu purple"]) await page.getByRole("radio", { name: `site colour: ${name}` }).first().click();
+  // ubuntu is the default, so start away from it: three real picks of ubuntu.
+  for (const name of ["swag blue", "ubuntu purple", "swag blue", "ubuntu purple", "swag blue", "ubuntu purple"]) await page.getByRole("radio", { name: `site colour: ${name}` }).first().click();
   await page.getByRole("radio", { name: "site colour: crimson red" }).first().click();
   await page.waitForTimeout(400);
   const after = await width();
-  expect(before - after >= 4, `tip moved ${before - after}px`);
+  expect(before - after >= 4 && before - after <= 6, `tip moved ${before - after}px, want 4.5 (3 picks x 1.5px)`);
   return `tip ${(before - after).toFixed(1)}px shorter after 3 picks`;
 });
 

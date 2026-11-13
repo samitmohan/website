@@ -94,7 +94,8 @@
     theme accent (vader's heads are its black accent, not the tomato crayon: Samit, 2026-11-06); list rows carry eight fixed crayon marks through the #wax
     filter in layout.tsx. `node scripts/contrast.mjs` must pass after any token
     or accent change. "From scratch" stays out of the site's own copy; the home bio line that carried it
-    was removed (Samit, 2026-11-06), and the home header is now the intro line alone.
+    was removed (Samit, 2026-11-06). The home header is the intro line plus one sentence from the /about copy
+    (27 cities, 300 cameras, &lt;= 10ms); the teaching sentence stays on /about only (Samit, 2026-11-13).
   </constraint>
   <constraint added="2026-11-06">
     Type, site-wide (Samit: "keep the font that was originally there in my minitorch research blog across my website";

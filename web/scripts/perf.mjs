@@ -102,7 +102,7 @@ console.table(rows);
   const cdp = await ctx.newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU });
   await page.goto(base + "/blog", { waitUntil: "networkidle" });
-  const link = page.locator('main a[href^="/blog/"]').first();
+  const link = page.locator('main li a[href^="/blog/"]').first();
   const href = await link.getAttribute("href");
   const t0 = Date.now();
   await link.click();

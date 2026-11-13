@@ -7,8 +7,9 @@ export function PostList({ posts }: { posts: PostMeta[] }) {
   const years = Map.groupBy(posts, (p) => p.date.slice(0, 4));
   return (
     <Page>
-      <header>
+      <header className="flex items-baseline justify-between">
         <h1 className="page-title">Writing</h1>
+        <a href="/blog/rss.xml" className="meta hover:text-accent">rss</a>
       </header>
       {[...years].map(([year, list]) => (
         <section key={year} className="mt-12">

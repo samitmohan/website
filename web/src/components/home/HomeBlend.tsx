@@ -29,6 +29,11 @@ export function HomeBlend() {
           scientist at <a className="link" href="https://beltech.ai">beltech.ai</a>.
         </h1>
       </header>
+      {/* Copy from /about, trimmed to sit under the h1. */}
+      <p className="mt-6 text-[16px] leading-[1.6] text-[color:var(--prose)]">
+        I build models and optimise inference for security, surveillance, and traffic management across 27 cities,
+        processing 300 cameras 24/7, serving models with latency &lt;= 10ms on an edge box.
+      </p>
       <div className="mt-6 text-[15px]">
         Say hi at <a className="chip" href={`mailto:${EMAIL}`}>{EMAIL}</a> or find me as{" "}
         <a className="chip" href={`https://github.com/${HANDLE}`}>@{HANDLE}</a>.
