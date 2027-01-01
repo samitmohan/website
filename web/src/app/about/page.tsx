@@ -75,8 +75,6 @@ export default function About() {
               {l.label}
             </a>
           ))}
-          {/* For agents and LLMs: the whole site as one markdown file (and /profile.json). */}
-          <a className="pill" href="/samit.md">samit.md</a>
         </div>
       </section>
     </Page>

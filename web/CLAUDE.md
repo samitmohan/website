@@ -24,10 +24,10 @@
     samitmohan.in is a work portfolio only (supersedes the 2026-10-19 two-tab
     blog). Personal content (Things, the trip gallery, #Top4, things-i-like,
     week-in-bombay, week-in-goa) lives in the samitmohan.github.io repo under
-    site/, served at samitmohan.github.io. This site does not link to it; its nav links
+    site/, served at samitmohan.in/fun: the rewrites in vercel.json pass that path through to GitHub Pages (Samit, 2027-01-01). This site does not link to it; its nav links
     back here (Samit, 2027-01-01).
     Old personal URLs here (/things, /blog/personal, /fun, the three post
-    slugs, fun.samitmohan.in) redirect there from vercel.json. Do not add
+    slugs, fun.samitmohan.in) redirect to /fun from vercel.json. Do not add
     personal pages, posts or photos back to this repo.
   </constraint>
   <constraint added="2026-10-19">
@@ -167,7 +167,7 @@
     output and bad is grad. New or edited figures use these roles instead of per-post palettes; contrast.mjs
     checks every role pair.
     One exception to "neither site links to the other", approved by Samit: typing "fun" anywhere outside a text
-    field goes to /fun (FunKeys.tsx), which vercel.json redirects (307) to the personal site's Things page (samitmohan.github.io/); on phones, three quick taps
+    field goes to /fun (FunKeys.tsx), which is the personal site's Things page; on phones, three quick taps
     on the footer garden's "samit mohan" sticker do the same (Garden.tsx). No <a> for it, visible or hidden.
     The footer carries no links, only the garden and its palette controls (Samit: "it looks cleaner without");
     contact links live on /about and the home intro. The footer garden is 150/180px tall (phone/desktop).
@@ -183,7 +183,7 @@
     beltech.ai." as a bold h1 beside it, the
     bio sentence and contact chips. No credential pills under the h1 (tried and removed, Samit 2026-12-07). Hovering the surface previews SGD's path, dashed in the accent; a click drops balls.
     Tried and dropped: a typed-name first screen, a stack marquee, a wall of the post loops (loops stay in their posts).
-    Kept from the WWDC-winner survey: /samit.md and /profile.json (linked from /about), "fig. N" numbers on widgets.
+    Kept from the WWDC-winner survey: /samit.md and /profile.json (no link on /about: Samit, 2027-01-01), "fig. N" numbers on widgets.
     Project case-study pages (/projects/<slug>) were built and removed (Samit 2026-12-07); do not re-suggest.
     Also tried and declined (Samit: "i actually like the current one more"): a 62px headline overlapping the
     surface, and a draw-in sweep of the wireframe on first load. The hero stays side by side at 34px. Link labels carry no trailing arrows; .meta text is Source Sans 3 with

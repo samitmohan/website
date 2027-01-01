@@ -14,7 +14,7 @@
           "value": "fun.samitmohan.in"
         }
       ],
-      "destination": "https://samitmohan.github.io/",
+      "destination": "https://samitmohan.in/fun",
       "permanent": true
     },
     {
@@ -38,54 +38,71 @@
       "permanent": true
     },
     {
-      "source": "/fun",
-      "destination": "https://samitmohan.github.io/",
-      "permanent": false
-    },
-    {
       "source": "/projects",
       "destination": "/about",
       "permanent": false
     },
     {
       "source": "/lab",
-      "destination": "https://samitmohan.github.io/",
+      "destination": "/fun",
       "permanent": true
     },
     {
       "source": "/shelf",
-      "destination": "https://samitmohan.github.io/",
+      "destination": "/fun",
       "permanent": true
     },
     {
       "source": "/photos",
-      "destination": "https://samitmohan.github.io/",
+      "destination": "/fun",
       "permanent": true
     },
     {
       "source": "/things",
-      "destination": "https://samitmohan.github.io/",
+      "destination": "/fun",
       "permanent": true
     },
     {
       "source": "/blog/personal",
-      "destination": "https://samitmohan.github.io/blog/",
+      "destination": "/fun/blog",
       "permanent": true
     },
     {
       "source": "/blog/things-i-like",
-      "destination": "https://samitmohan.github.io/blog/things-i-like/",
+      "destination": "/fun/blog/things-i-like",
       "permanent": true
     },
     {
       "source": "/blog/week-in-bombay",
-      "destination": "https://samitmohan.github.io/blog/week-in-bombay/",
+      "destination": "/fun/blog/week-in-bombay",
       "permanent": true
     },
     {
       "source": "/blog/week-in-goa",
-      "destination": "https://samitmohan.github.io/blog/week-in-goa/",
+      "destination": "/fun/blog/week-in-goa",
       "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/fun",
+      "destination": "https://samitmohan.github.io/index.html"
+    },
+    {
+      "source": "/fun.txt",
+      "destination": "https://samitmohan.github.io/index.txt"
+    },
+    {
+      "source": "/fun/blog",
+      "destination": "https://samitmohan.github.io/blog.html"
+    },
+    {
+      "source": "/fun/blog/:slug([^/.]+)",
+      "destination": "https://samitmohan.github.io/blog/:slug.html"
+    },
+    {
+      "source": "/fun/:path*",
+      "destination": "https://samitmohan.github.io/:path*"
     }
   ],
   "headers": [
