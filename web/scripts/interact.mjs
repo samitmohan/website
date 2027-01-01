@@ -115,6 +115,26 @@ await check("lights out sweeps colour over the loss surface, then leaves it in i
   return `${lit} coloured pixels mid-sweep, ${rest} after; ${glow} while hovering the ball, ${gone} after`;
 });
 
+await check("light switch: three quick clicks flip three times, and a hovered ball keeps turning through them", async (page) => {
+  await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(2500);
+  const b = await page.getByRole("button", { name: "switch light and dark" }).boundingBox();
+  await page.mouse.move(b.x + 30, b.y + 16);
+  await page.evaluate(() => {
+    window.seen = { flips: 0, stops: 0 };
+    addEventListener("themechange", () => window.seen.flips++);
+    addEventListener("discospin", (e) => (window.seen.stops += !e.detail));
+  });
+  for (let k = 0; k < 3; k++) {
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.mouse.move(b.x + 30 + (k % 2), b.y + 16);
+    await page.waitForTimeout(250);
+  }
+  const { flips, stops } = await page.evaluate(() => window.seen);
+  expect(flips === 3 && stops === 0, `${flips} flips, hover lost ${stops} times`);
+});
+
 await check("404: the run starts at NaN, and a lower learning rate converges and shows the way home", async (page) => {
   await page.goto(base + "/no-such-page");
   const home = page.getByRole("link", { name: "converged, go home" });

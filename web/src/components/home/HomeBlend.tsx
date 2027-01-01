@@ -3,7 +3,7 @@ import { CopyEmail } from "@/components/CopyEmail";
 import { LossSurfaceLazy as LossSurface } from "@/components/LossSurfaceLazy";
 import { Page } from "@/components/Page";
 import { LabCards } from "@/components/LabCards";
-import { EMAIL, FEATURED, HANDLE, LAB } from "@/content/site";
+import { EMAIL, FEATURED, LAB } from "@/content/site";
 import { deferScripts } from "@/lib/defer-scripts";
 import { getPost } from "@/lib/blog";
 
@@ -28,8 +28,7 @@ export function HomeBlend() {
             processing 300 cameras 24/7, serving models with latency &lt;= 10ms.
           </p>
           <div className="mt-5 text-[15px]">
-            Say hi at <CopyEmail className="chip" email={EMAIL} /> or find me as{" "}
-            <a className="chip" href={`https://github.com/${HANDLE}`}>@{HANDLE}</a>.
+            Say hi at <CopyEmail className="chip" email={EMAIL} />
           </div>
         </div>
         <div className="mt-10 md:mt-0">

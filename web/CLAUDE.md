@@ -24,7 +24,8 @@
     samitmohan.in is a work portfolio only (supersedes the 2026-10-19 two-tab
     blog). Personal content (Things, the trip gallery, #Top4, things-i-like,
     week-in-bombay, week-in-goa) lives in the samitmohan.github.io repo under
-    site/, served at samitmohan.github.io. Neither site links to the other.
+    site/, served at samitmohan.github.io. This site does not link to it; its nav links
+    back here (Samit, 2027-01-01).
     Old personal URLs here (/things, /blog/personal, /fun, the three post
     slugs, fun.samitmohan.in) redirect there from vercel.json. Do not add
     personal pages, posts or photos back to this repo.
