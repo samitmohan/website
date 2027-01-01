@@ -213,6 +213,8 @@
     the loss surface lit pink and blue (node scripts/og-surface.mjs, then npm run og). Hovering the ball in the dark
     lights the home surface faintly.
     The footer garden and its palette picker stay (Samit: "i like it its whimsy and joy").
+    A first visit follows the device's light or dark setting; the visitor's own flip then wins (Samit approved; supersedes
+    "light paper is the default theme" of 2026-11-04). Below xl, long posts have a contents strip in the nav (TocRail.tsx).
   </constraint>
 </user-constraints>
 

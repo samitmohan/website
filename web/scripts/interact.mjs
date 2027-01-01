@@ -265,19 +265,42 @@ await check("footer garden grows under the pointer and clears", async (page) => 
   return `${sticker} -> ${grown} -> ${cleared}`;
 });
 
-await check("first visit is light; double-click flips to dark and it survives a reload", async (page) => {
+await check("first visit follows the device; a flip overrides it and survives a reload", async (page) => {
   await page.goto(base + "/about");
   const theme = () => page.getAttribute("html", "data-theme");
-  expect((await theme()) === "light", `first visit on a dark-mode OS got ${await theme()}`);
+  expect((await theme()) === "dark", `first visit on a dark-mode OS got ${await theme()}`);
   await page.waitForTimeout(400);
   await page.mouse.dblclick(1200, 300);
   await page.waitForTimeout(900);
-  expect((await theme()) === "dark", "double-click did not flip to dark");
+  expect((await theme()) === "light", "double-click did not flip to light");
   await page.reload();
   await page.waitForTimeout(400);
-  expect((await theme()) === "dark", `after a reload: theme ${await theme()}`);
-  return "light -> dark, kept";
+  expect((await theme()) === "light", `after a reload: theme ${await theme()}`);
+  return "dark -> light, kept";
 }, { colorScheme: "dark" });
+
+await check("phone: the contents strip comes with the nav mid-post, opens, marks the section in view, and jumps", async (page) => {
+  await page.goto(base + "/blog/math");
+  const button = page.getByRole("button", { name: /^contents/ });
+  const sheet = page.locator("nav#contents");
+  expect(!(await button.isVisible()), "the strip shows at the top, next to the list itself");
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: "instant" }));
+  await page.waitForTimeout(500);
+  expect((await button.boundingBox()).y < 0, "the strip stays over the text while reading down");
+  await page.evaluate(() => scrollBy({ top: -200, behavior: "instant" }));
+  await page.waitForTimeout(500);
+  await button.click();
+  const mark = sheet.locator("[aria-current]");
+  await mark.waitFor();
+  const [m, s] = [await mark.boundingBox(), await sheet.boundingBox()];
+  expect(m.y >= s.y && m.y + m.height <= s.y + s.height + 1, "the current section is scrolled out of the list");
+  const first = sheet.locator("a").first();
+  const id = (await first.getAttribute("href")).slice(1);
+  await first.click();
+  expect(!(await sheet.isVisible()), "the list stays open after a jump");
+  await page.waitForFunction((id) => Math.abs(document.getElementById(id).getBoundingClientRect().top - 96) < 40, id, { timeout: 5000 });
+}, { viewport: { width: 390, height: 844 }, hasTouch: true });
 
 await check("the home intro is plain text on first paint, no typing animation", async (page) => {
   await page.goto(base + "/");
