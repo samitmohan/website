@@ -126,6 +126,7 @@
 
 html {
   background: var(--bg);
+  scrollbar-gutter: stable; /* short and long pages are equally wide, so nothing shifts between them */
   -webkit-text-size-adjust: 100%;
   /* Clears the 48px nav with 40px to spare for anything scrolled into view: focus, anchors, j/k. */
   scroll-padding-top: 88px;

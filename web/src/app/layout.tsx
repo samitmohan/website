@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Source_Sans_3 } from "next/font/google";
 import { FunKeys } from "@/components/FunKeys";
+import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { ThemeController } from "@/components/ThemeController";
 import "./globals.css";
@@ -40,7 +41,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeController />
         <FunKeys />
         <Nav />
-        {children}
+        <div className="flex min-h-dvh flex-col">
+          {children}
+          {/* Here and not in each page, so the garden stays as it is while the page above it changes. */}
+          <div className="mt-auto">
+            <Footer />
+          </div>
+        </div>
       </body>
     </html>
   );

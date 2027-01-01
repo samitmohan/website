@@ -8,9 +8,12 @@ import { chromium } from "playwright";
 
 const base = process.argv[2] ?? "http://localhost:3211";
 const browser = await chromium.launch();
+const [part, parts] = (process.argv[3] ?? "1/1").split("/").map(Number); // e.g. 1/2 and 2/2 side by side
 let failed = 0;
+let nth = 0;
 
 async function check(name, fn, opts = {}) {
+  if (nth++ % parts !== part - 1) return;
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...opts });
   const page = await ctx.newPage();
   const errors = [];
@@ -133,6 +136,18 @@ await check("light switch: three quick clicks flip three times, and a hovered ba
   }
   const { flips, stops } = await page.evaluate(() => window.seen);
   expect(flips === 3 && stops === 0, `${flips} flips, hover lost ${stops} times`);
+});
+
+await check("footer: the same garden stays through a page change", async (page) => {
+  await page.setViewportSize({ width: 1280, height: 2600 }); // tall enough to have the footer in view
+  await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+  const garden = page.locator("footer canvas");
+  await garden.waitFor({ timeout: 8000 });
+  await garden.evaluate((c) => (c.dataset.kept = c.width));
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "about" }).click();
+  await page.waitForURL(/\/about/);
+  const [kept, now] = await garden.evaluate((c) => [c.dataset.kept, String(c.width)]);
+  expect(kept === now, `the garden was ${kept}px wide, now ${now}px`);
 });
 
 await check("404: the run starts at NaN, and a lower learning rate converges and shows the way home", async (page) => {
