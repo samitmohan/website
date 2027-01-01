@@ -20,10 +20,6 @@ function grad(x: number, y: number): [number, number] {
   return [(4 * x * a + 2 * b) * k, (2 * a + 4 * y * b) * k];
 }
 
-// The mirror ball's two lights (DiscoBall.tsx), swept over the grid when the lights go out.
-const PINK = new THREE.Color("#eb4bbe"), BLUE = new THREE.Color("#5578ff");
-const SWEEP_MS = 2400;
-
 const S = 4; // world half-width of the surface
 const toWorld = (x: number, y: number) => new THREE.Vector3((x / R) * S, loss(x, y) * H, (y / R) * S);
 
@@ -120,41 +116,8 @@ export function LossSurface({ className = "" }: { className?: string }) {
       }
     }
     const gridGeo = new THREE.BufferGeometry().setFromPoints(gridPts);
-    // Per-point light, multiplied into the ink: white at alpha 1 leaves the line as it is, a higher alpha brightens it.
-    const lights = new THREE.Float32BufferAttribute(new Float32Array(gridPts.length * 4).fill(1), 4);
-    gridGeo.setAttribute("color", lights);
-    lineMat.vertexColors = true;
     const grid = new THREE.LineSegments(gridGeo, lineMat);
     pivot.add(grid);
-    let sweepAt = 0; // when the running sweep started, 0 when there is none
-    let spinning = false, glow = 0, glowAt = 0; // the faint light while the ball is hovered, eased from 0 to 1
-    /**
-     * Light from the mirror ball, in patches like light off small mirrors. The sweep (p from 0 to 1) takes pink across
-     * from the right and blue from the left; the glow keeps each faintly on its own side. shine(1, 0) is plain ink.
-     */
-    const shine = (p: number, t: number) => {
-      const beam = (d: number) => Math.exp(-((d / 1.5) ** 2));
-      const reach = 1.6 * S * (1 - 2 * p), drift = t / 700;
-      gridPts.forEach((v, i) => {
-        let a = 0, b = 0;
-        if (p < 1) {
-          const patch = 0.35 + 0.65 * Math.max(0, Math.sin(3.2 * v.x + 9 * p) * Math.sin(3.2 * v.z - 7 * p));
-          a = beam(v.x + 0.4 * v.z - reach) * patch;
-          b = beam(v.x - 0.4 * v.z + reach) * patch;
-        }
-        if (glow > 0) {
-          const patch = 0.7 * glow * Math.max(0, Math.sin(2.2 * v.x + drift) * Math.sin(2.2 * v.z - 0.7 * drift));
-          const side = 0.5 + v.x / (2 * S);
-          a += patch * side;
-          b += patch * (1 - side);
-        }
-        const on = Math.min(1, 1.6 * (a + b));
-        const mix = (k: "r" | "g" | "b") => 1 - on + (on * (a * PINK[k] + b * BLUE[k])) / (a + b + 1e-6);
-        lights.setXYZW(i, mix("r"), mix("g"), mix("b"), 1 + 1.9 * on);
-      });
-      lights.needsUpdate = true;
-      dirty = true;
-    };
 
     const runners: Runner[] = [];
     const ballGeo = new THREE.SphereGeometry(0.09, 20, 20);
@@ -180,22 +143,11 @@ export function LossSurface({ className = "" }: { className?: string }) {
       previewMat.color = accent;
     };
     paint();
-    const onTheme = (e: Event) =>
-      requestAnimationFrame((t) => {
-        paint();
-        if (!still && (e as CustomEvent).detail === "dark") sweepAt = t;
-        else if (sweepAt || glow) {
-          sweepAt = glow = 0;
-          shine(1, t);
-        }
-        kick();
-      });
-    window.addEventListener("themechange", onTheme);
-    const onSpin = (e: Event) => {
-      spinning = !still && (e as CustomEvent<boolean>).detail;
+    const onTheme = () => {
+      paint();
       kick();
     };
-    window.addEventListener("discospin", onSpin);
+    window.addEventListener("themechange", onTheme);
     const mq = matchMedia("(prefers-color-scheme: dark)");
     mq.addEventListener("change", onTheme);
 
@@ -343,15 +295,6 @@ export function LossSurface({ className = "" }: { className?: string }) {
       if (!still || runners.some((r) => !r.done)) kick();
       frame++;
       let changed = false;
-      const lit = spinning && document.documentElement.dataset.theme === "dark" ? 1 : 0;
-      if (sweepAt || glow || lit) {
-        const p = sweepAt ? Math.min(1, (t - sweepAt) / SWEEP_MS) : 1;
-        glow += (lit - glow) * (1 - Math.exp(-Math.min(t - glowAt, 100) / 250));
-        if (!lit && glow < 0.01) glow = 0;
-        if (p === 1) sweepAt = 0;
-        shine(p, t);
-      }
-      glowAt = t;
       for (const r of runners) {
         if (r.done) continue;
         advance(r);
@@ -395,7 +338,6 @@ export function LossSurface({ className = "" }: { className?: string }) {
       ro.disconnect();
       io.disconnect();
       window.removeEventListener("themechange", onTheme);
-      window.removeEventListener("discospin", onSpin);
       mq.removeEventListener("change", onTheme);
       renderer.domElement.removeEventListener("pointerdown", onClick);
       renderer.domElement.removeEventListener("pointermove", onHover);

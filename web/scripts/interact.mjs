@@ -78,55 +78,14 @@ await check("phone: the light switch is one tap away, and the nav leaves while r
   expect((await button.boundingBox()).y >= 0, "scrolling up did not bring the nav back");
 }, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-await check("lights out sweeps colour over the loss surface, then leaves it in ink", async (page) => {
-  await page.goto(base + "/");
-  const canvas = page.locator("figure canvas").first();
-  await canvas.waitFor({ timeout: 8000 });
-  await page.waitForTimeout(3500); // the opening drop has rolled out
-  await page.getByRole("button", { name: "reset" }).click(); // the accent ball and trail are coloured too
-  // Saturated pixels in a screenshot of the surface's upper half (no caption there).
-  const coloured = async () => {
-    const b = await canvas.boundingBox();
-    const png = (await page.screenshot({ clip: { x: b.x, y: b.y, width: b.width, height: b.height * 0.8 } })).toString("base64");
-    return page.evaluate(async (src) => {
-      const img = new Image();
-      img.src = "data:image/png;base64," + src;
-      await img.decode();
-      const c = new OffscreenCanvas(img.width, img.height).getContext("2d");
-      c.drawImage(img, 0, 0);
-      const d = c.getImageData(0, 0, img.width, img.height).data;
-      let n = 0;
-      for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 60) n++;
-      return n;
-    }, png);
-  };
-  await page.getByRole("button", { name: "switch light and dark" }).click();
-  await page.mouse.move(300, 700);
-  await page.waitForTimeout(900);
-  const lit = await coloured();
-  await page.waitForTimeout(3000);
-  const rest = await coloured();
-  expect(lit > 500 && rest < lit / 20, `coloured pixels: ${lit} mid-sweep, ${rest} after`);
-  // Hovering the ball in the dark lights the surface faintly; leaving it lets the light go.
-  await page.getByRole("button", { name: "switch light and dark" }).hover();
-  await page.waitForTimeout(1500);
-  const glow = await coloured();
-  await page.mouse.move(300, 700);
-  await page.waitForTimeout(2200);
-  const gone = await coloured();
-  expect(glow > 100 && gone < glow / 10, `coloured pixels: ${glow} while hovering the ball, ${gone} after`);
-  return `${lit} coloured pixels mid-sweep, ${rest} after; ${glow} while hovering the ball, ${gone} after`;
-});
-
 await check("light switch: three quick clicks flip three times, and a hovered ball keeps turning through them", async (page) => {
   await page.goto(base + "/", { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(2500);
   const b = await page.getByRole("button", { name: "switch light and dark" }).boundingBox();
   await page.mouse.move(b.x + 30, b.y + 16);
   await page.evaluate(() => {
-    window.seen = { flips: 0, stops: 0 };
+    window.seen = { flips: 0 };
     addEventListener("themechange", () => window.seen.flips++);
-    addEventListener("discospin", (e) => (window.seen.stops += !e.detail));
   });
   for (let k = 0; k < 3; k++) {
     await page.mouse.down();
@@ -134,8 +93,13 @@ await check("light switch: three quick clicks flip three times, and a hovered ba
     await page.mouse.move(b.x + 30 + (k % 2), b.y + 16);
     await page.waitForTimeout(250);
   }
-  const { flips, stops } = await page.evaluate(() => window.seen);
-  expect(flips === 3 && stops === 0, `${flips} flips, hover lost ${stops} times`);
+  const { flips } = await page.evaluate(() => window.seen);
+  expect(flips === 3, `${flips} flips`);
+  await page.waitForTimeout(1500); // the roll is over; only the hover still turns it
+  const face = () => page.locator("[data-ball]").evaluate((c) => c.toDataURL());
+  const before = await face();
+  await page.waitForTimeout(400);
+  expect(before !== (await face()), "the hovered ball stopped turning");
 });
 
 await check("footer: the same garden stays through a page change", async (page) => {
@@ -167,6 +131,30 @@ await check("theme switch: the whole page has changed on the reveal's first fram
     await page.waitForTimeout(1500);
     expect(first.fading === 0, `to ${way}: ${first.fading} colours still fading`);
     expect(first.colours === (await settled()), `to ${way}: opened on ${first.colours}, ended on ${await settled()}`);
+  }
+});
+
+await check("theme switch: one ball, rolling the whole way without a jump", async (page) => {
+  await page.goto(base + "/");
+  await page.waitForTimeout(1500);
+  for (const end of [30, 0]) {
+    await page.evaluate(() => {
+      window.roll = [];
+      const ball = document.querySelector("[data-ball]"), from = ball.closest("button").getBoundingClientRect().left + 2;
+      const t0 = performance.now();
+      const look = () => {
+        window.roll.push([ball.getBoundingClientRect().left - from, document.documentElement.dataset.vt ? getComputedStyle(ball).viewTransitionName : "ball"]);
+        if (performance.now() - t0 < 1300) requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.getByRole("button", { name: "switch light and dark" }).click();
+    await page.waitForTimeout(1400);
+    const roll = await page.evaluate(() => window.roll);
+    const step = Math.max(...roll.slice(1).map(([x], i) => Math.abs(x - roll[i][0])));
+    expect(step < 10, `the ball jumps ${step.toFixed(1)}px in one frame`);
+    expect(Math.abs(roll.at(-1)[0] - end) < 0.5, `it stops at ${roll.at(-1)[0]}px, not ${end}`);
+    expect(roll.every(([, name]) => name === "ball"), "the ball is inside the page's picture during the reveal");
   }
 });
 

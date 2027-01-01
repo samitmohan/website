@@ -89,7 +89,7 @@ async function write(name, node) {
 mkdirSync(OUT, { recursive: true });
 
 /* The home card: the loss surface lit by the mirror ball, as the site draws it in the dark. The surface is a capture of
-   the real one (scripts/og-surface.mjs), on the dark theme's own ground so its edges do not show. */
+   the real one (scripts/art/og-surface.png), on the dark theme's own ground so its edges do not show. */
 const dataUri = (png) => `data:image/png;base64,${png.toString("base64")}`;
 const img = (src, style) => ({ type: "img", props: { src, style } });
 // A feed shows the card at about a third of its size, so the thin lines are brightened; the ground (12, 9, 12) stays put.

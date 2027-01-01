@@ -210,8 +210,8 @@
     plain and small: name, one line, one number, text links, a 300px diagram that plays when scrolled to. Motion only
     follows something the visitor did. No confetti, cursor trails, sounds, blurred nav or product-style hero blocks.
     The mirror ball is the mark: the favicons are a simplified one (npm run icons), and the home link-preview card is
-    the loss surface lit pink and blue (node scripts/og-surface.mjs, then npm run og). Hovering the ball in the dark
-    lights the home surface faintly.
+    the loss surface lit pink and blue (scripts/art/og-surface.png, then npm run og). The home surface itself
+    stays plain: no disco light on it (Samit, 2027-01-01). The theme switch is one soft fade of the whole page, no circle wipe.
     The footer garden and its palette picker stay (Samit: "i like it its whimsy and joy").
     A first visit follows the device's light or dark setting; the visitor's own flip then wins (Samit approved; supersedes
     "light paper is the default theme" of 2026-11-04). Below xl, long posts have a contents strip in the nav (TocRail.tsx).
