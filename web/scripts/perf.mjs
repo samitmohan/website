@@ -10,7 +10,7 @@ import { chromium } from "playwright";
 
 const args = process.argv.slice(2);
 const base = args[0] ?? "http://localhost:3211";
-const routes = args.length > 1 ? args.slice(1) : ["/", "/blog", "/blog/microgpt", "/blog/minitorch", "/projects", "/about"];
+const routes = args.length > 1 ? args.slice(1) : ["/", "/blog", "/blog/microgpt", "/blog/minitorch", "/about"];
 const CPU = 4;
 
 const browser = await chromium.launch();
@@ -29,9 +29,11 @@ for (const route of routes) {
     new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.__lcp = e.startTime))).observe({ type: "largest-contentful-paint", buffered: true });
   });
   // A fresh tab spends 2-3 s (at 4x) setting up fonts on its first line of text, on any site, even a page that says
-  // only "hello". Warm the tab on the same origin first, so the numbers below are the route's own.
+  // only "hello". Warm the tab on the same origin first, so the numbers below are the route's own. "load" fires before
+  // that first paint; leaving then moves the stall onto the route, so wait for the warm page to paint.
   await page.route("**/__warm", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<p>warm</p>" }));
   await page.goto(base + "/__warm", { waitUntil: "load" });
+  await page.waitForFunction(() => performance.getEntriesByName("first-contentful-paint").length > 0, null, { timeout: 15000 });
   await page.goto(base + route, { waitUntil: "load" });
   await page.waitForTimeout(2500);
   const load = await page.evaluate(() => ({

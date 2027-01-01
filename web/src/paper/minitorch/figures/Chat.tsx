@@ -6,7 +6,7 @@ import { useTimers } from "./useTimers";
 
 type Turn = { role: "user" | "assistant"; content: string; stats?: string };
 
-/** Replies Qwen3-0.6B streamed from minitorch's serving engine, over its OpenAI-compatible endpoint, replayed chunk by
+/** Replies Qwen3-0.6B streamed from stackgrad's serving engine, over its OpenAI-compatible endpoint, replayed chunk by
  * chunk at the times they arrived. Each message was its own conversation, so sending one starts over. */
 export function Chat({ presets }: { presets: Replays["chat"] }) {
   const [pick, setPick] = useState(0);

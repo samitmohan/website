@@ -8,11 +8,12 @@ export const HANDLE = "samitmohan";
  * page that sets a canonical must also restate the RSS link, or it drops out.
  */
 export const alternates = (canonical: string) => ({ canonical, types: { "application/rss+xml": "/blog/rss.xml" } });
+/** Page metadata `openGraph`, replaced per page the same way: type and site name ride along, og:url is the canonical. */
+export const SITE_NAME = "Samit Mohan";
+export const openGraph = (url: string, image: string) => ({ type: "website" as const, siteName: SITE_NAME, url, images: [image] });
 export const EMAIL = "samitmohan@gmail.com";
 
-/** The live widgets in public/widgets, and the posts they were built for. */
+/** The widgets from public/widgets shown on the home page, and the posts they were built for. */
 export const LAB = [
   { id: "microgpt-stepper", name: "microGPT stepper", blurb: "Step a tiny GPT one token at a time.", post: "microgpt" },
-  { id: "vllm-batching", name: "continuous batching", blurb: "Watch vLLM pack requests into a batch.", post: "inference" },
-  { id: "lru-fib", name: "lru_cache vs fib", blurb: "The recursion tree, with and without the cache.", post: "pythontricks" },
 ];

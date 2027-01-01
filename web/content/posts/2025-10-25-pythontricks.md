@@ -9,13 +9,15 @@ published: true
 tags: [python]
 ---
 
+One line of lru_cache takes fib's call tree from O(2ⁿ) to O(n), and a generator reads a file line by line in constant memory instead of loading the whole thing.
+
 How to write more pythonic (god I hate this word) code.
 
 ---
 
 ## \*args and \*\*kwargs
 
-Use them when you don't know how many arguments the caller passes to your function at runtime.
+Use them when you don't know how many arguments the caller will pass to your function at runtime.
 
 ```python
 def add(*args):
@@ -33,7 +35,7 @@ printer(name="samit", age=22) # name - samit, age - 22
 
 ### lambda + dict dispatch
 
-Replace a switch statement with a dictionary of lambdas.
+Swap a switch statement for a dict of lambdas.
 
 ```python
 def dispatch(operator, x, y):
@@ -51,7 +53,7 @@ result = dispatch("mul", 2, 8)  # 16
 
 #### prerequisite: decorators
 
-A decorator wraps a function in a closure. The closure changes what the function does, and the source code stays the same.
+A decorator wraps a function in a closure, so you change what the function does without touching its source.
 
 ```python
 def uppercase(func):
@@ -69,9 +71,9 @@ print(greet())  # "YO"
 <video autoplay loop muted playsinline style="max-width:100%" preload="none" poster="/assets/images/python/decorators_poster.jpg">
   <source src="/assets/images/python/decorators.mp4" type="video/mp4">
 </video>
-*The decorator wraps `greet()` and gets its return value. Then it changes "yo" to "YO".*
+*The decorator wraps `greet()`, grabs its return value and turns "yo" into "YO".*
 
-`@lru_cache` adds memoization to a function with one line:
+`@lru_cache` = memoization in one line:
 
 ```python
 from functools import lru_cache
@@ -93,7 +95,7 @@ print(fib_fast(40))  # instant
 <video autoplay loop muted playsinline style="max-width:100%" preload="none" poster="/assets/images/python/lru_cache_poster.jpg">
   <source src="/assets/images/python/lru_cache.mp4" type="video/mp4">
 </video>
-*The left side shows `fib_slow`, which makes the same calls many times. The right side shows `fib_fast`, which computes each value once.*
+*Left is `fib_slow`, making the same calls over and over. Right is `fib_fast`, computing each value once.*
 
 Change `n`. Toggle `@lru_cache`. Watch the call tree go from O(2ⁿ) to O(n).
 
@@ -136,7 +138,7 @@ for a, b, c in product(list_a, list_b, list_c):
 
 ### generators
 
-A generator does not keep the full sequence in memory.
+A generator doesn't keep the full sequence in memory.
 
 ```python
 # loads the whole file
@@ -151,8 +153,8 @@ def read_good(filename):
             yield line.strip()
 
 # the difference, concretely:
-squares_list = [x**2 for x in range(1000000)]      # ~37 MB
-squares_gen  = (x**2 for x in range(1000000))      # ~88 bytes
+squares_list = [x**2 for x in range(1000000)]      # ~40 MB (Python 3.13)
+squares_gen  = (x**2 for x in range(1000000))      # ~200 bytes
 ```
 
 ### shallow vs deep copy (this will bite you)
@@ -180,7 +182,7 @@ for word in ["apple", "banana", "apple"]:
 
 ### binary search with bisect
 
-Use `bisect` to search a sorted list. You can also use it to insert an item and keep the list sorted.
+`bisect` = binary search on a sorted list. It can also insert an item and keep the list sorted.
 
 ```python
 import bisect
@@ -222,7 +224,7 @@ list(itertools.chain.from_iterable([[1, 2], [3, 4], [5, 6]]))  # [1, 2, 3, 4, 5,
 
 ### package management
 
-Use `uv` instead of `pip` to manage the dependencies of a project:
+Use `uv` instead of `pip` for a project's dependencies:
 
 ```bash
 # old way
@@ -238,7 +240,7 @@ uv sync
 
 ### tuples vs lists, under the hood
 
-The `dis` module shows the bytecode. The compiler stores a constant tuple as one constant. The interpreter builds a list at runtime.
+The `dis` module shows the bytecode (Python 3.13). The compiler stores a constant tuple as one constant, while the interpreter builds a list at runtime.
 
 ```python
 import dis
@@ -255,4 +257,4 @@ dis.dis(compile("[28, 's', 'a', 'm']", "", "eval"))
 #   RETURN_VALUE
 ```
 
-That's why Python creates a constant tuple faster than the equivalent list literal.
+So Python creates a constant tuple faster than the same list literal.

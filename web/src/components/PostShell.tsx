@@ -1,12 +1,17 @@
+import katex from "katex";
 import { preload } from "react-dom";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Page } from "@/components/Page";
 import { PostExtras } from "@/components/PostExtras";
 import { TocRail } from "@/components/TocRail";
-import { alternates } from "@/content/site";
+import { alternates, EMAIL } from "@/content/site";
 import { formatPostDate, getAllPosts, type PostMeta } from "@/lib/blog";
 import type { Heading } from "@/lib/markdown";
+
+// public/katex/<version> is a copy of node_modules/katex/dist, cached for a year (vercel.json). A katex bump needs a new
+// copy: the stylesheet would 404 and scripts/smoke.mjs fails on it.
+const KATEX = `/katex/${katex.version}`;
 
 export function postMetadata(post: PostMeta): Metadata {
   return {
@@ -23,8 +28,10 @@ export function postMetadata(post: PostMeta): Metadata {
  * (src/app/blog/minitorch) both sit in it, so they read as one site.
  */
 export function PostShell({ post, toc: headings, children }: { post: PostMeta; toc: Heading[]; children: React.ReactNode }) {
-  // A contents list only earns its space on a post with real sections.
-  const toc = headings.length >= 4 ? headings : [];
+  // A contents list only earns its space on a post with real sections. The phone box lists sections only; the
+  // desktop rail also opens the sub-sections of the one being read.
+  const sections = headings.filter((h) => h.depth === 2);
+  const toc = sections.length >= 4 ? sections : [];
   // Headings like "1. what inference is" carry their own numbers; a second counter beside them reads "1 1.". The
   // minitorch paper numbers all but its appendix, so any numbered heading turns the counter off.
   const ownNumbers = toc.some((h) => /^\d+\.?\s/.test(h.text));
@@ -39,7 +46,7 @@ export function PostShell({ post, toc: headings, children }: { post: PostMeta; t
   // font); fetching the two that most equations use alongside the stylesheet shortens that wait.
   if (post.math)
     for (const f of ["KaTeX_Main-Regular", "KaTeX_Math-Italic"])
-      preload(`/katex/fonts/${f}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "" });
+      preload(`${KATEX}/fonts/${f}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "" });
 
   const schema = {
     "@context": "https://schema.org",
@@ -54,12 +61,12 @@ export function PostShell({ post, toc: headings, children }: { post: PostMeta; t
 
   return (
     <Page>
-      {post.math && <link rel="stylesheet" href="/katex/katex.min.css" precedence="default" />}
+      {post.math && <link rel="stylesheet" href={`${KATEX}/katex.min.css`} precedence="default" />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
-      {toc.length > 0 && <TocRail toc={toc} />}
+      {toc.length > 0 && <TocRail toc={headings} />}
       <header>
         <Link href="/blog" className="meta -my-1 inline-block py-1 hover:text-accent">
-          ← writing
+          ← blog
         </Link>
         <h1 className="page-title mt-4">{post.title}</h1>
         <p className="meta mt-3">
@@ -68,9 +75,10 @@ export function PostShell({ post, toc: headings, children }: { post: PostMeta; t
         </p>
       </header>
 
+      {/* Closed by default so a phone's first screen reaches the post; the xl rail replaces it on desktop. */}
       {toc.length > 0 && (
-        <section className="mt-8 rounded-[var(--radius)] bg-surface p-5 xl:hidden">
-          <h2 className="meta">contents</h2>
+        <details className="mt-8 rounded-[var(--radius)] bg-surface p-5 xl:hidden">
+          <summary className="meta cursor-pointer">contents</summary>
           <ol className="mt-2 space-y-1 text-[14px]">
             {toc.map((h, n) => (
               <li key={h.id} className="flex gap-3">
@@ -79,13 +87,17 @@ export function PostShell({ post, toc: headings, children }: { post: PostMeta; t
               </li>
             ))}
           </ol>
-        </section>
+        </details>
       )}
 
       <div>
         {children}
         <PostExtras />
       </div>
+
+      <p className="mt-16">
+        <a className="chip" href={`mailto:${EMAIL}?subject=${encodeURIComponent(`Re: ${post.title}`)}`}>reply by email</a>
+      </p>
 
       {related.length > 0 && (
         <section className="mt-16">

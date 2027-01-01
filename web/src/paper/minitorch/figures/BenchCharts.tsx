@@ -16,7 +16,7 @@ import { DEVICES, DEVICE_NAME, DEVICE_SHORT, endLabel } from "../chart";
 import { usePalette } from "./palette";
 import { formatNumber, labelOffsets } from "../lib";
 
-export type ParityRow = { step: number; minitorch: number; torch: number; abs_diff: number };
+export type ParityRow = { step: number; stackgrad: number; torch: number; abs_diff: number };
 export type Parity = {
   params: number;
   steps: number;
@@ -46,7 +46,7 @@ export function ParityChart({ p }: { p: Parity }) {
             <YAxis tick={{ fontSize: 12 }} domain={["auto", "auto"]} width={48} />
             <Tooltip contentStyle={{ background: c.bg, borderColor: c.rule, color: c.ink }} formatter={(v) => formatNumber(Number(v), 6)} labelFormatter={(s) => `step ${s}`} />
             <Line dataKey="torch" name="PyTorch" stroke={c.grad} strokeWidth={5} strokeOpacity={0.35} dot={false} isAnimationActive={false} />
-            <Line dataKey="minitorch" name="minitorch" stroke={c.fwd} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+            <Line dataKey="stackgrad" name="stackgrad" stroke={c.fwd} strokeWidth={1.5} dot={false} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>}
       </div>
@@ -56,7 +56,7 @@ export function ParityChart({ p }: { p: Parity }) {
 
 function stepLabel(r: StepRow) {
   const precision = r.precision && r.precision !== "float32" ? `, ${r.precision}` : "";
-  return `${r.impl === "minitorch" ? "minitorch" : r.impl.replace(/ \(.*\)/, "")} on ${DEVICE_NAME[r.device]}${precision}`;
+  return `${r.impl === "stackgrad" ? "stackgrad" : r.impl.replace(/ \(.*\)/, "")} on ${DEVICE_NAME[r.device]}${precision}`;
 }
 
 export function StepBars({ rows }: { rows: StepRow[] }) {
@@ -129,11 +129,11 @@ function useNarrow() {
   return narrow;
 }
 
-const PATHS = ["raw", "sync every op", "minitorch"] as const;
+const PATHS = ["raw", "sync every op", "stackgrad"] as const;
 const PATH_NOTE: Record<(typeof PATHS)[number], string> = {
   raw: "64 chained multiplies on the backend's own arrays, one wait at the end.",
   "sync every op": "The same chain, waiting for the device after every multiply: launch plus round-trip latency.",
-  minitorch: "The same chain through minitorch Tensors, so it adds the framework's Python cost per op.",
+  stackgrad: "The same chain through stackgrad Tensors, so it adds the framework's Python cost per op.",
 };
 
 /** Powers of ten spanning the data, for log axes. */
@@ -146,7 +146,7 @@ function decades(values: number[]) {
 export function OpCost({ rows }: { rows: OpRow[] }) {
   const narrow = useNarrow();
   const c = usePalette();
-  const [path, setPath] = useState<(typeof PATHS)[number]>("minitorch");
+  const [path, setPath] = useState<(typeof PATHS)[number]>("stackgrad");
   const devices = DEVICES.filter((d) => rows.some((r) => r.device === d));
   const shown = rows.filter((r) => r.path === path);
   const yTicks = decades(rows.map((r) => r.us_per_op));

@@ -13,7 +13,7 @@ function expression(call: string) {
   }
 }
 
-/** The agent, recorded from minitorch's /api/agent: each model reply and each calculator call, in order, each one
+/** The agent, recorded from stackgrad's /api/agent: each model reply and each calculator call, in order, each one
  * appearing after the time it took. */
 export function AgentDemo({ presets }: { presets: Replays["agent"] }) {
   const [pick, setPick] = useState(0);

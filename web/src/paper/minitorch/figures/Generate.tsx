@@ -6,7 +6,7 @@ import { useTimers } from "./useTimers";
 
 const FRAME_MS = 16;
 
-/** Stories recorded from minitorch's /api/generate, one per prompt and temperature. The text appears over the time the
+/** Stories recorded from stackgrad's /api/generate, one per prompt and temperature. The text appears over the time the
  * request took. */
 export function Generate({ presets }: { presets: Replays["generate"] }) {
   const prompts = [...new Set(presets.map((x) => x.prompt))];

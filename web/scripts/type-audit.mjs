@@ -1,4 +1,4 @@
-// Readability audit of the rendered site: every sitemap route plus /interviews,
+// Readability audit of the rendered site: every sitemap route,
 // in light and dark, at desktop and phone widths. Measures each visible run of text
 // in the browser, not the CSS: font size, the x-height of the face that actually
 // renders it, colour against the composited background, and for running text the
@@ -10,7 +10,8 @@
 // Fails on: text under 11px; x-height under 5.8px (12px Source Sans 3); running text (3+ lines)
 // with x-height under 6.8px (14px Source Sans 3); contrast under WCAG AA
 // (4.5:1, or 3:1 at 24px / 18.66px bold); paragraphs averaging over 90 characters a
-// line; leading under 1.4. Prints a size histogram as the summary.
+// line; leading under 1.4; post SVG figure labels rendering under 8px at 1440 (font-size x
+// the figure's screen scale; type rules above skip SVG). Prints a size histogram as the summary.
 //
 //   node scripts/type-audit.mjs [base url] [--json out.json] [route ...]
 //
@@ -27,7 +28,6 @@ const routes =
     ? args.slice(1)
     : [
         ...[...(await (await fetch(base + "/sitemap.xml")).text()).matchAll(/<loc>https?:\/\/[^/<]+(\/[^<]*)?<\/loc>/g)].map((m) => m[1] || "/"),
-        "/interviews",
       ];
 
 const modes = [
@@ -79,7 +79,8 @@ function measure() {
       const box = n.getBoundingClientRect();
       if (n !== document.documentElement && n !== document.body && (cx < box.left || cx > box.right || cy < box.top || cy > box.bottom)) continue;
       const s = getComputedStyle(n);
-      if (s.backgroundImage !== "none" && !s.backgroundImage.startsWith("url(\"data:image/svg")) return null;
+      // Scroll shadows (globals.css) are the only backgrounds attached `local`; their colour is the real background.
+      if (s.backgroundImage !== "none" && !s.backgroundImage.startsWith("url(\"data:image/svg") && !s.backgroundAttachment.includes("local")) return null;
       const c = rgba(s.backgroundColor);
       if (c[3] > 0) layers.push(c);
       if (c[3] === 1) break;
@@ -148,6 +149,13 @@ function measure() {
     }
     out.push(rec);
   }
+  // Figure labels shrink with their figure: rendered px is the font-size times the SVG's scale on screen.
+  for (const t of document.querySelectorAll(".prose svg text")) {
+    const m = t.getScreenCTM();
+    const b = t.getBoundingClientRect();
+    if (!m || b.width < 1 || !t.textContent.trim() || getComputedStyle(t).visibility === "hidden" || t.closest("[data-audit-skip]")) continue;
+    out.push({ name: name(t.ownerSVGElement), text: t.textContent.trim().slice(0, 60), svgPx: +(parseFloat(getComputedStyle(t).fontSize) * Math.hypot(m.a, m.b)).toFixed(2) });
+  }
   return out;
 }
 
@@ -186,6 +194,8 @@ const rules = [
   ["running text with x-height under 6.8px", (r) => r.cpl && r.xh < 6.8, (r) => `${r.xh}px x at ${r.fs}px ${r.family}`],
   ["lines over 90 characters", (r) => r.cpl > 90, (r) => `${r.cpl} cpl`],
   ["leading under 1.4", (r) => r.cpl && r.leading < 1.4, (r) => `${r.leading}`],
+  // Desktop only: on a phone every wide figure scales below this, and the zoom dialog is the fix there.
+  ["post figure label under 8px on desktop", (r) => r.svgPx < 8 && r.mode === "desktop light", (r) => `${r.svgPx}px`],
 ];
 let failures = 0;
 for (const [label, test, show] of rules) {
@@ -202,7 +212,7 @@ for (const [label, test, show] of rules) {
 }
 
 // Share of visible characters at each size, desktop light only so modes do not triple-count.
-const desk = records.filter((r) => r.mode === "desktop light");
+const desk = records.filter((r) => r.mode === "desktop light" && !r.svgPx);
 const total = desk.reduce((n, r) => n + r.chars, 0);
 const bySize = Map.groupBy(desk, (r) => Math.round(r.fs * 2) / 2);
 console.log(`\nsize histogram, desktop light, ${total} characters on ${routes.length} routes`);

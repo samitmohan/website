@@ -27,12 +27,12 @@ const OUT = path.join(HERE, "..", "public", "og");
 const W = 1200;
 const H = 630;
 
-/* Straight off the palette in globals.css. */
-const GROUND = "#FBFAF7";
+/* Straight off the palette in globals.css: paper and accent of the light theme. */
+const GROUND = "#F8F3F7";
 const INK = "#111111";
 const INK_2 = "#6B6A66";
 const INK_4 = "#8D8B85";
-const ACCENT = "#D9261C";
+const ACCENT = "#77216F";
 
 const fonts = [
   { name: "Source Sans 3", data: readFileSync(path.join(FONTS, "SourceSans3-Regular.ttf")), weight: 400, style: "normal" },
@@ -88,20 +88,30 @@ async function write(name, node) {
 
 mkdirSync(OUT, { recursive: true });
 
+/* The home card: the loss surface lit by the mirror ball, as the site draws it in the dark. The surface is a capture of
+   the real one (scripts/og-surface.mjs), on the dark theme's own ground so its edges do not show. */
+const dataUri = (png) => `data:image/png;base64,${png.toString("base64")}`;
+const img = (src, style) => ({ type: "img", props: { src, style } });
+// A feed shows the card at about a third of its size, so the thin lines are brightened; the ground (12, 9, 12) stays put.
+const surface = await sharp(path.join(HERE, "art", "og-surface.png")).removeAlpha().linear([2, 2, 2], [-12, -9, -12]).png().toBuffer();
 await write(
   "index",
-  card({
-    title: "samit mohan",
-    sub: "I rebuild ML from scratch and write about it.",
-    footer: "AI scientist at beltech.ai",
-    titleSize: 112,
-  }),
+  el("div", { width: "100%", height: "100%", display: "flex", position: "relative", background: "#0C090C", color: "#EDEDED", fontFamily: "Source Sans 3" }, [
+    img(dataUri(surface), { position: "absolute", left: 450, top: 0, width: 800, height: 600 }),
+    el("div", { position: "absolute", left: 72, top: 64, display: "flex", alignItems: "center", fontSize: 28, color: "#A1A1A1" }, [
+      img(dataUri(readFileSync(path.join(HERE, "..", "public", "icon1.png"))), { width: 52, height: 52, marginRight: 16 }),
+      el("div", { display: "flex" }, "samitmohan.in"),
+    ]),
+    el("div", { position: "absolute", left: 72, bottom: 64, width: 560, display: "flex", flexDirection: "column" }, [
+      el("div", { display: "flex", fontSize: 92, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2 }, "samit mohan"),
+      el("div", { display: "flex", marginTop: 16, fontSize: 30, lineHeight: 1.35, color: "#D4D4D4" }, "AI scientist at beltech.ai, running inference on 300 cameras across 27 cities."),
+    ]),
+  ]),
 );
 
-// One card per top-level page, so a shared /projects link does not look like the home page.
+// One card per top-level page, so a shared /blog link does not look like the home page.
 const PAGES = [
-  ["blog", "Writing", "Notes on transformers, inference and training."],
-  ["projects", "Projects", "A small GPT, an autograd engine, a coding agent, and more."],
+  ["blog", "Blog", "Notes on transformers, inference and training."],
   ["about", "About", "AI scientist at beltech.ai."],
 ];
 for (const [name, title, sub] of PAGES) {

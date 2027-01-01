@@ -134,7 +134,7 @@
     var x1 = addMat(tokEmb, posEmb);
     steps.push({
       name: "+ position",
-      desc: "Add positional embedding. Without this, attention is permutation-invariant — 'the cat sat' and 'sat cat the' would look identical to the model.",
+      desc: "Add positional embedding. Without it, attention treats the tokens as a set and has no direct way to tell 'the cat sat' from 'sat cat the'.",
       tensors: [
         ["position embed", posEmb, "one row per position"],
         ["sum", x1, "token + pos, ready for the block"]
@@ -190,7 +190,7 @@
     var outH = attn.map(function (a, h) { return matmul(a, Vh[h]); });
     steps.push({
       name: "weights @ V",
-      desc: "Multiply attention weights by V. Each output row is a weighted sum of value vectors — the context for that position.",
+      desc: "Multiply attention weights by V. Each output row is a weighted sum of value vectors: the context for that position.",
       tensors: outH.map(function (o, h) {
         return ["head " + (h + 1) + " out", o, "mixed context per position"];
       })
@@ -219,7 +219,7 @@
     var x3 = addMat(x2, ff2);
     steps.push({
       name: "FFN block",
-      desc: "LN → Linear(D → 4D) → GELU → Linear(4D → D) → add residual. Per-token, no token mixing here — that was attention's job.",
+      desc: "LN → Linear(D → 4D) → GELU → Linear(4D → D) → add residual. Per-token, no token mixing here; that was attention's job.",
       tensors: [
         ["hidden (after GELU)", ff1, "[seq × 4D]"],
         ["FFN output", ff2, "back to D dims"],

@@ -1,5 +1,5 @@
 /**
- * The outbound links in the top-right corner, in the order they appear.
+ * The outbound links, in the order /about shows them.
  *
  * `label` is the visible text and the accessible name at once - there is no
  * aria-label on these any more, because the link text used to be a drawing
@@ -21,8 +21,8 @@ export const SOCIAL_LINKS: SiteLink[] = [
   },
   { label: "spotify", href: "https://open.spotify.com/user/rajabetaa", external: true },
   { label: "email", href: "mailto:samitmohan@gmail.com" },
-  // CV is out until the PDF is refreshed. public/samit-resume.pdf stays put,
-  // so restoring it is this line:
+  // CV is out until a refreshed PDF lands in public/ (the old one, which said 60k cameras, was removed 2026-11-20).
+  // Restoring the link is this line:
   // { label: "cv", href: "/samit-resume.pdf", external: true },
 ];
 
@@ -30,5 +30,4 @@ export const SOCIAL_LINKS: SiteLink[] = [
 export const SECTION_LINKS: SiteLink[] = [
   { label: "about", href: "/about" },
   { label: "blog", href: "/blog" },
-  { label: "projects", href: "/projects" },
 ];

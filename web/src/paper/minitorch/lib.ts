@@ -1,4 +1,4 @@
-// Pure helpers (minitorch ui/src/lib.ts, without parseVariables: here no figure takes typed input).
+// Pure helpers (stackgrad ui/src/lib.ts, without parseVariables: here no figure takes typed input).
 
 export type MetricRow = {
   step: number;

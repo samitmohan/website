@@ -57,16 +57,24 @@
     return { nodes: nodes, maxX: maxX || 1, maxD: maxD || 1 };
   }
 
-  function renderTree(svg, layout, opts) {
-    var W = svg.viewBox.baseVal.width;
-    var H = svg.viewBox.baseVal.height;
+  // The tree is drawn at its real pixel size, so labels stay 11px on every screen; when it is wider
+  // than the column it scrolls sideways. A stretched viewBox squashed it to unreadable dots on phones.
+  var H = 280, MIN_PITCH = 15, labelSize = 11;
+
+  function renderTree(svg, layout, avail) {
     var padX = 18, padY = 16;
-    var iw = W - 2 * padX, ih = H - 2 * padY;
+    var pitch = Math.max(MIN_PITCH, (avail - 2 * padX) / layout.maxX);
+    var W = Math.floor(pitch * layout.maxX + 2 * padX);
+    svg.setAttribute("width", W);
+    svg.setAttribute("height", H);
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var ih = H - 2 * padY;
     var nodes = layout.nodes;
-    function xAt(x) { return padX + (x / layout.maxX) * iw; }
+    function xAt(x) { return padX + x * pitch; }
     function yAt(d) { return padY + (d / layout.maxD) * ih; }
     var ns = "http://www.w3.org/2000/svg";
     while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var r = Math.max(6.5, Math.min(14, pitch * 0.4));
 
     // edges
     for (var i = 0; i < nodes.length; i++) {
@@ -75,18 +83,14 @@
       var p = nodes[n.parent];
       var line = document.createElementNS(ns, "line");
       line.setAttribute("x1", xAt(p.x));
-      line.setAttribute("y1", yAt(p.depth) + 8);
+      line.setAttribute("y1", yAt(p.depth) + r);
       line.setAttribute("x2", xAt(n.x));
-      line.setAttribute("y2", yAt(n.depth) - 8);
-      line.setAttribute("stroke", "rgba(255,255,255,0.15)");
+      line.setAttribute("y2", yAt(n.depth) - r);
+      line.style.stroke = "var(--muted, #888)";
       line.setAttribute("stroke-width", "1");
       svg.appendChild(line);
     }
     // nodes
-    var maxNodeR = 14;
-    var minSpace = iw / Math.max(layout.maxX, 1);
-    var r = Math.max(6, Math.min(maxNodeR, minSpace * 0.35));
-    var labelSize = Math.max(8, Math.min(11, r));
     for (var j = 0; j < nodes.length; j++) {
       var nn = nodes[j];
       var fill, stroke;
@@ -110,8 +114,7 @@
       t.setAttribute("y", yAt(nn.depth) + (labelSize / 3));
       t.setAttribute("text-anchor", "middle");
       t.setAttribute("font-size", labelSize);
-      t.setAttribute("fill", "rgba(229,231,235,0.95)");
-      t.setAttribute("font-family", "monospace");
+      t.setAttribute("fill", "currentColor");
       t.textContent = nn.k;
       svg.appendChild(t);
     }
@@ -130,7 +133,7 @@
         '</div>' +
       '</div>' +
       '<div class="lf-meta" id="lf-meta"></div>' +
-      '<svg class="lf-tree" viewBox="0 0 720 280" preserveAspectRatio="none"></svg>' +
+      '<div class="lf-scroll" tabindex="0"><svg class="lf-tree"></svg></div>' +
       '<div class="lf-legend">' +
         '<span><span class="lf-dot" style="background:rgba(96,165,250,0.8)"></span>compute</span>' +
         '<span><span class="lf-dot" style="background:rgba(74,222,128,0.8)"></span>cache hit</span>' +
@@ -150,7 +153,9 @@
       var cache = {};
       var nodes = buildTree(n, cached, cache);
       var layout = layoutTree(nodes);
-      renderTree(svg, layout, {});
+      var sc = svg.parentNode;
+      renderTree(svg, layout, sc.clientWidth);
+      sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2;  // a phone opens on the root, not the deepest branch
       var hits = nodes.filter(function (x) { return x.hit; }).length;
       var computes = nodes.length - hits;
       metaEl.innerHTML =

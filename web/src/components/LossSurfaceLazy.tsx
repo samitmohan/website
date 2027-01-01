@@ -3,16 +3,9 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
-// The placeholder has the real caption, so the first paint already shows it
-// instead of waiting for the three.js chunk (it was the LCP element at 6.0s).
-const placeholder = (
-  <figure className="relative">
-    <div className="aspect-[3/2] w-full rounded-[var(--radius)]" />
-    <figcaption className="pointer-events-none absolute inset-x-3 bottom-2">
-      <span className="meta">click the surface to drop a ball</span>
-    </figcaption>
-  </figure>
-);
+// The placeholder only holds the surface's box, so nothing shifts when three.js arrives. The caption
+// comes with the canvas: on an empty box it pointed at nothing. LCP is the bio paragraph either way.
+const placeholder = <div className="aspect-[3/2] w-full md:aspect-[4/3]" />;
 
 const LossSurface = dynamic(() => import("./LossSurface").then((m) => m.LossSurface), {
   ssr: false,

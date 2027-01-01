@@ -46,17 +46,19 @@
      which made these read as cartoons rather than as diagrams. What is drawn
      is the finished state.
 
-     Pointing at the card plays the process once and lands on that same state,
+     Scrolling to it, or pointing at it, plays the process once and lands on that same state,
      so the motion only runs when someone has asked for it, and leaving the card
      early snaps to the finished drawing rather than to a half-built one. The
      selector reaches the card that inlines this file; reduced motion keeps it
      still. */
   @media (prefers-reduced-motion: no-preference) {
-    :is(.project-face:hover, .project-face:focus-visible) .mt-f {
+    /* Off screen, before its first play (PlayInView.tsx). */
+    .project-face.wait :is(.mt-f, .mt-b, .mt-grad) { opacity:0; }
+    :is(.project-face:hover, .project-face.play) .mt-f {
       animation: mt-draw 360ms var(--motion-ease, ease-out) calc(var(--i) * 360ms) backwards; }
-    :is(.project-face:hover, .project-face:focus-visible) .mt-b {
+    :is(.project-face:hover, .project-face.play) .mt-b {
       animation: mt-back 480ms linear calc(860ms + var(--i) * 420ms) backwards; }
-    :is(.project-face:hover, .project-face:focus-visible) .mt-grad {
+    :is(.project-face:hover, .project-face.play) .mt-grad {
       animation: mt-land 320ms var(--motion-ease, ease-out) 1760ms backwards; }
   }
   /* pathLength="1" on the forward edges makes one dash exactly one edge long. */

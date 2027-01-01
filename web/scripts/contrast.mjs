@@ -1,6 +1,6 @@
-// WCAG contrast for the crayon chrome, read from globals.css for every theme in light and dark.
-// Checks: accent text (section heads) on paper, paper text on the accent nav chip,
-// ink on the accent-tinted .chip, body text on the accent-tinted nav bar, body/muted
+// WCAG contrast for the chrome, read from globals.css in light and dark.
+// Checks: accent text (section heads) on paper, paper text on a selected pill,
+// ink on the accent-tinted .chip and its hover, nav text on the paper, body/muted
 // text on the paper-mixed surfaces. Exit 1 on any pair under 4.5.
 // node scripts/contrast.mjs
 import { readFileSync } from "node:fs";
@@ -27,25 +27,23 @@ const vars = (s) => Object.fromEntries([...s.matchAll(/--([\w-]+):\s*(#[0-9a-fA-
 
 const light = vars(block(":root"));
 const dark = { ...light, ...vars(block(':root[data-theme="dark"]')) };
-const themes = { crimson: [light, dark] };
-for (const id of ["swag-blue", "ubuntu", "vader", "blonde"]) {
-  themes[id] = [{ ...light, ...vars(block(`:root[data-accent="${id}"]`)) }, { ...dark, ...vars(block(`:root[data-accent="${id}"][data-theme="dark"]`)) }];
-}
+const themes = { purple: [light, dark] };
 
 let bad = 0, n = 0;
-const check = (label, fg, bg) => {
+const check = (label, fg, bg, min = 4.5) => {
   const r = ratio(fg, bg);
   n++;
-  if (r < 4.5) bad++;
-  console.log(`${r < 4.5 ? "FAIL" : "ok  "} ${r.toFixed(2).padStart(5)}:1 ${label} (${fg} on ${bg})`);
+  if (r < min) bad++;
+  console.log(`${r < min ? "FAIL" : "ok  "} ${r.toFixed(2).padStart(5)}:1 ${label} (${fg} on ${bg})`);
 };
 for (const [id, modes] of Object.entries(themes)) {
   modes.forEach((t, i) => {
     const m = `${id} ${i ? "dark" : "light"}`;
     check(`${m}: accent heading on paper`, t.accent, t.bg);
-    check(`${m}: paper on accent nav chip`, t.bg, t.accent);
+    check(`${m}: paper on selected pill`, t.bg, t.accent);
     check(`${m}: ink on accent chip`, t.ink, mix(t.accent, 0.14, t.bg));
-    check(`${m}: body on accent nav bar`, t.body, mix(t.accent, 0.12, t.bg));
+    check(`${m}: ink on hovered accent chip`, t.ink, mix(t.accent, 0.22, t.bg));
+    check(`${m}: nav text on paper`, t.body, t.bg);
     // --surface / --surface-2 are mixed from ink and the theme paper (globals.css).
     check(`${m}: body on surface`, t.body, mix(t.ink, 0.04, t.bg));
     check(`${m}: muted on surface-2`, t.muted, mix(t.ink, 0.055, t.bg));
@@ -60,6 +58,18 @@ for (const [id, [l, d]] of Object.entries(themes)) {
   }
   check(`${id} light: accent badge`, l.accent, mix(l.accent, 0.08, l.bg));
   check(`${id} dark: accent badge`, d.accent, mix(d.accent, 0.08, d.bg));
+}
+// Figure colour roles (--fig-*): strokes >= 3:1, inks >= 4.5:1, inks also on the role's 14% tint. surface-2 is the
+// worst case of the papers a figure sits on (bg, surface, surface-2) in both modes.
+for (const [id, modes] of Object.entries(themes)) {
+  modes.forEach((t, i) => {
+    const m = `${id} ${i ? "dark" : "light"}`, s2 = mix(t.ink, 0.055, t.bg);
+    for (const r of ["input", "weight", "output", "grad", "focus", "target"]) {
+      check(`${m}: fig ${r} stroke on surface-2`, t[`fig-${r}`], s2, 3);
+      check(`${m}: fig ${r} ink on surface-2`, t[`fig-${r}-ink`], s2);
+      check(`${m}: fig ${r} ink on its tint`, t[`fig-${r}-ink`], mix(t[`fig-${r}`], 0.14, s2));
+    }
+  });
 }
 console.log(`${n - bad}/${n} ok`);
 process.exit(bad ? 1 : 0);

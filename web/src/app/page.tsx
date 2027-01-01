@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { HomeBlend } from "@/components/home/HomeBlend";
 import { SOCIAL_LINKS } from "@/config/links";
-import { alternates } from "@/content/site";
+import { alternates, openGraph } from "@/content/site";
 
-export const metadata: Metadata = { alternates: alternates("/") };
+export const metadata: Metadata = { alternates: alternates("/"), openGraph: openGraph("/", "/og/index.png") };
 
 const person = {
   "@context": "https://schema.org",

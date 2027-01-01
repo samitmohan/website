@@ -1,4 +1,4 @@
-// What minitorch's server returns. On this site no figure calls a server: each one replays responses that minitorch's
+// What stackgrad's server returns. On this site no figure calls a server: each one replays responses that stackgrad's
 // scripts/record_replays.py recorded from it, which the sections pass in from data/replays.json.
 
 export type Run = {

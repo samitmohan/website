@@ -16,6 +16,7 @@ export function IsoFlop({ runs, optima }: { runs: ScalingRun[]; optima: Optimum[
   const budgets = [...new Set(runs.map((r) => r.budget))].sort((a, b) => a - b);
   const c = usePalette();
   // one hue, stronger as the compute budget grows; each step is 3:1 or more against the page in either theme
+  // End labels are text and take the ink: on the accent themes' light paper the lightest step measures 2.9:1.
   const RAMP = c ? [c.ramp1, c.ramp2, c.ramp3] : [];
   return (
     <>
@@ -36,7 +37,7 @@ export function IsoFlop({ runs, optima }: { runs: ScalingRun[]; optima: Optimum[
               const pts = runs.filter((r) => r.budget === b).sort((x, y) => x.params - y.params);
               return (
                 <Line key={b} data={pts} dataKey="val_loss" name={flops(b)} stroke={RAMP[i]} strokeWidth={2}
-                  dot={{ r: 4, fill: RAMP[i], stroke: RAMP[i] }} label={endLabel(pts.length, flops(b), RAMP[i])} isAnimationActive={false} />
+                  dot={{ r: 4, fill: RAMP[i], stroke: RAMP[i] }} label={endLabel(pts.length, flops(b), c.ink)} isAnimationActive={false} />
               );
             })}
             {optima.map((o) => (

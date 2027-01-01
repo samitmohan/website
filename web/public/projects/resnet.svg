@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 200" width="380" height="200" role="img">
+<title>Plain against residual networks on CIFAR-10</title>
+<desc>Test error against depth from the reproduction's README. Plain networks rise from 9.26% at 20 layers to 13.58% at 56. Residual networks fall from 8.64% to 7.47%. Rings mark the paper's residual results: 8.75, 7.51, 7.17 and 6.97%.</desc>
+<style><![CDATA[
+  /* Colours and type come from the page, as in the other project figures, so the
+     drawing follows the theme and accent. The residual line takes the accent: it
+     is the result. The plain line stays grey. Data: deep-residual-learning-pytorch
+     README, "CIFAR-10 Test Error Rates". y = 150 - (error - 7) * 18, x = 60 + (depth - 20) * 7.5. */
+  svg { font-family:var(--font-mono,ui-monospace),SFMono-Regular,Menlo,monospace; --grey:var(--muted,#877F70); --soft:var(--surface-2,#D5CFC0); }
+  .rn-grid  { stroke:var(--soft); stroke-width:1; }
+  .rn-lab   { font-size:12px; fill:var(--grey); }
+  .rn-plain { fill:none; stroke:var(--grey); stroke-width:1.6; stroke-linejoin:round; }
+  .rn-pdot  { fill:var(--grey); }
+  .rn-res   { fill:none; stroke:var(--accent,#1C1CA8); stroke-width:2; stroke-linejoin:round; }
+  .rn-rdot  { fill:var(--accent,#1C1CA8); stroke:var(--brand-strong,#141479); stroke-width:1; }
+  .rn-paper { fill:none; stroke:var(--ink,#1A1A1A); stroke-width:1; }
+  .rn-name  { font-size:12px; fill:var(--ink,#1A1A1A); }
+]]></style>
+<!-- gridlines at 8, 10, 12 and 14% -->
+<line class="rn-grid" x1="60" y1="132" x2="330" y2="132"/>
+<line class="rn-grid" x1="60" y1="96" x2="330" y2="96"/>
+<line class="rn-grid" x1="60" y1="60" x2="330" y2="60"/>
+<line class="rn-grid" x1="60" y1="24" x2="330" y2="24"/>
+<text class="rn-lab" x="52" y="136" text-anchor="end">8%</text>
+<text class="rn-lab" x="52" y="100" text-anchor="end">10%</text>
+<text class="rn-lab" x="52" y="64" text-anchor="end">12%</text>
+<text class="rn-lab" x="52" y="28" text-anchor="end">14%</text>
+<!-- depth ticks -->
+<text class="rn-lab" x="60" y="166" text-anchor="middle">20</text>
+<text class="rn-lab" x="150" y="166" text-anchor="middle">32</text>
+<text class="rn-lab" x="240" y="166" text-anchor="middle">44</text>
+<text class="rn-lab" x="330" y="166" text-anchor="middle">56</text>
+<!-- plain: 9.26, 10.00, 11.22, 13.58 -->
+<polyline class="rn-plain" points="60,109.3 150,96 240,74 330,31.6"/>
+<circle class="rn-pdot" cx="60" cy="109.3" r="2.6"/>
+<circle class="rn-pdot" cx="150" cy="96" r="2.6"/>
+<circle class="rn-pdot" cx="240" cy="74" r="2.6"/>
+<circle class="rn-pdot" cx="330" cy="31.6" r="2.6"/>
+<text class="rn-name" x="178" y="74">plain</text>
+<!-- paper, residual: 8.75, 7.51, 7.17, 6.97 -->
+<circle class="rn-paper" cx="60" cy="118.5" r="4"/>
+<circle class="rn-paper" cx="150" cy="140.8" r="4"/>
+<circle class="rn-paper" cx="240" cy="146.9" r="4"/>
+<circle class="rn-paper" cx="330" cy="150.5" r="4"/>
+<!-- residual: 8.64, 7.56, 7.62, 7.47 -->
+<polyline class="rn-res" points="60,120.5 150,139.9 240,138.8 330,141.5"/>
+<circle class="rn-rdot" cx="60" cy="120.5" r="2.8"/>
+<circle class="rn-rdot" cx="150" cy="139.9" r="2.8"/>
+<circle class="rn-rdot" cx="240" cy="138.8" r="2.8"/>
+<circle class="rn-rdot" cx="330" cy="141.5" r="2.8"/>
+<text class="rn-name" x="178" y="128">residual</text>
+<text class="rn-lab" x="14" y="188">test error by depth &#183; rings: the paper</text>
+</svg>

@@ -1,21 +1,16 @@
 import type { Metadata } from "next";
-import { PostShell, postMetadata } from "@/components/PostShell";
+import { postMetadata } from "@/components/PostShell";
+import { SITE_NAME } from "@/content/site";
 import { getPost } from "@/lib/blog";
-import { Paper, TOC } from "@/paper/minitorch/post/Paper";
+import { PaperPost } from "@/paper/PaperPost";
+import { FIGURES } from "@/paper/minitorch/Figures";
 
-// Title, date, minutes and description come from content/posts/*-minitorch.md, so the post lists, RSS and the sitemap
-// see it as any other post. [slug] skips this slug: the paper is React, not markdown. Its own route keeps its CSS and
-// chart code off the other posts.
+// [slug] skips this slug so the figures' CSS and chart code stay off other posts.
 const post = getPost("minitorch")!;
 
-export const metadata: Metadata = postMetadata(post);
+const meta = postMetadata(post);
+export const metadata: Metadata = { ...meta, openGraph: { ...meta.openGraph, siteName: SITE_NAME, url: "/blog/minitorch" } };
 
 export default function MinitorchPage() {
-  return (
-    <PostShell post={post} toc={TOC}>
-      <div className="prose mt-10">
-        <Paper />
-      </div>
-    </PostShell>
-  );
+  return <PaperPost post={post} figures={FIGURES} />;
 }

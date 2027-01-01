@@ -4,7 +4,7 @@ import { getAllPosts } from "@/lib/blog";
 export const dynamic = "force-static";
 
 const BASE = "https://samitmohan.in";
-const PAGES = ["", "/about", "/blog", "/projects"];
+const PAGES = ["", "/about", "/blog"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

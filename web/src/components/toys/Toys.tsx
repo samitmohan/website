@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 /*
  * Small live ML toys, each sized to sit in the middle of a lab card.
@@ -45,9 +45,11 @@ export function SoftmaxToy() {
 /* ------------------------------------------------------------ attention */
 
 const SENT = ["the", "fox", "jumped", "over", "the", "lazy", "dog"];
+// The token each query leans on most: jumped -> fox, over -> jumped, lazy -> the, dog -> lazy.
+const FOCUS = [0, 1, 1, 2, 0, 4, 5];
 // A hand-set attention pattern: each row sums to 1 over the tokens it can see (causal).
 const ATTN = SENT.map((_, q) => {
-  const raw = SENT.map((_, k) => (k > q ? 0 : 1 + (k === q ? 1.5 : 0) + ((q * 7 + k * 3) % 5) / 2 + (SENT[k] === "fox" && q > 1 ? 2.5 : 0)));
+  const raw = SENT.map((_, k) => (k > q ? 0 : 1 + (k === q ? 1.5 : 0) + ((q * 7 + k * 3) % 5) / 2 + (k === FOCUS[q] ? 2.5 : 0)));
   const z = raw.reduce((a, b) => a + b, 0);
   return raw.map((r) => r / z);
 });
@@ -366,6 +368,138 @@ export function PositionalToy() {
       <p className="mt-3 font-mono text-[11px] text-muted">
         position <span className="text-ink">{pos}</span> · low dims spin fast, high dims barely move
       </p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ iou + nms */
+
+type Box = { x: number; y: number; w: number; h: number; s: number };
+
+function iou(a: Box, b: Box) {
+  const ix = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+  const iy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const inter = ix * iy;
+  return inter / (a.w * a.h + b.w * b.h - inter);
+}
+
+/** Five detections on two objects. Drag the 0.81 box to change its overlap; greedy NMS keeps the best box and
+ *  drops any box that overlaps a kept one by more than the threshold, as in the YOLO post. */
+export function NmsToy() {
+  const [dx, setDx] = useState(14);
+  const [t, setT] = useState(0.5);
+  const svg = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ x0: number; d0: number } | null>(null);
+  const boxes: Box[] = [
+    { x: 24, y: 26, w: 92, h: 84, s: 0.92 },
+    { x: 24 + dx, y: 32, w: 92, h: 84, s: 0.81 },
+    { x: 14, y: 42, w: 86, h: 76, s: 0.64 },
+    { x: 148, y: 34, w: 64, h: 78, s: 0.88 },
+    { x: 140, y: 28, w: 76, h: 92, s: 0.47 },
+  ];
+  const order = boxes.map((_, i) => i).sort((a, b) => boxes[b].s - boxes[a].s);
+  const kept: number[] = [];
+  for (const i of order) if (kept.every((k) => iou(boxes[i], boxes[k]) <= t)) kept.push(i);
+  const clamp = (v: number) => Math.max(-20, Math.min(110, v));
+  const move = (e: React.PointerEvent) => {
+    if (!drag.current || !svg.current) return;
+    const scale = 240 / svg.current.getBoundingClientRect().width;
+    setDx(clamp(drag.current.d0 + (e.clientX - drag.current.x0) * scale));
+  };
+  return (
+    <div className="flex w-full flex-col items-center gap-3 px-4">
+      <svg ref={svg} viewBox="0 0 240 140" className="w-full touch-none" onPointerMove={move} onPointerUp={() => (drag.current = null)} onPointerLeave={() => (drag.current = null)}>
+        {boxes.map((b, i) => {
+          const on = kept.includes(i);
+          return (
+            <g key={i} opacity={on ? 1 : 0.45}>
+              <rect
+                x={b.x}
+                y={b.y}
+                width={b.w}
+                height={b.h}
+                fill={i === 1 ? "color-mix(in srgb, var(--accent) 8%, transparent)" : "none"}
+                stroke={on ? "var(--accent)" : "var(--muted)"}
+                strokeWidth={on ? 2 : 1.2}
+                strokeDasharray={on ? undefined : "3 3"}
+                {...(i === 1 && {
+                  tabIndex: 0,
+                  role: "slider",
+                  "aria-label": "Box with score 0.81, move it left or right",
+                  "aria-valuenow": Math.round(dx),
+                  "aria-valuemin": -20,
+                  "aria-valuemax": 110,
+                  style: { cursor: "ew-resize" },
+                  onPointerDown: (e: React.PointerEvent) => {
+                    (e.target as Element).setPointerCapture(e.pointerId);
+                    drag.current = { x0: e.clientX, d0: dx };
+                  },
+                  onKeyDown: (e: React.KeyboardEvent) => {
+                    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                      e.preventDefault();
+                      setDx((d) => clamp(d + (e.key === "ArrowLeft" ? -4 : 4)));
+                    }
+                  },
+                })}
+              />
+              <text x={b.x + 3} y={b.y + 10} fontSize={9} fill={on ? "var(--ink)" : "var(--muted)"} style={{ fontFamily: "var(--font-mono)" }}>
+                {b.s.toFixed(2)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <label className="flex w-full items-center gap-2 font-mono text-[11px] text-muted">
+        nms t
+        <input type="range" min={0.1} max={0.9} step={0.05} value={t} onChange={(e) => setT(+e.target.value)} className="h-6 flex-1 accent-[var(--accent)]" aria-label="NMS IoU threshold" />
+        <span className="w-8 text-ink">{t.toFixed(2)}</span>
+      </label>
+      <p className="font-mono text-[11px] text-muted">
+        IoU(0.92, 0.81) = <span className="text-ink">{iou(boxes[0], boxes[1]).toFixed(2)}</span> · kept {kept.length} of 5
+      </p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ batch size vs throughput */
+
+// The inference post's numbers: an 8B model is 16 GB of 16-bit weights; an H100 reads HBM at ~3 TB/s and does
+// ~1000 TFLOPS. One decode step costs the longer of reading the weights once and the math for the whole batch.
+const WEIGHTS = 16e9, HBM = 3e12, FLOPS = 1e15, PARAMS = 8e9;
+
+/** Decode throughput as the batch grows: flat cost per step while memory-bound, then the math takes over. */
+export function BatchToy() {
+  const [k, setK] = useState(0);
+  const b = 2 ** k;
+  const mem = (WEIGHTS / HBM) * 1e3;
+  const math = ((b * 2 * PARAMS) / FLOPS) * 1e3;
+  const step = Math.max(mem, math);
+  const tps = b / (step / 1e3);
+  const most = ((512 * 2 * PARAMS) / FLOPS) * 1e3;
+  const shown = tps < 1000 ? Math.round(tps) : Math.round(tps / 100) * 100;
+  const bar = (label: string, ms: number, on: boolean) => (
+    <div className="w-full">
+      <div className="flex justify-between font-mono text-[11px] text-muted">
+        <span>{label}</span>
+        <span className={on ? "text-ink" : ""}>{ms.toFixed(1)} ms</span>
+      </div>
+      <div className="mt-1 h-2 w-full rounded-full bg-[color:var(--hairline)]">
+        <div className="h-2 rounded-full transition-[width] duration-300" style={{ width: `${(ms / most) * 100}%`, background: on ? "var(--accent)" : "var(--muted)" }} />
+      </div>
+    </div>
+  );
+  return (
+    <div className="flex w-full flex-col items-center gap-3 px-5">
+      <p className="text-[28px] leading-none font-bold text-ink tabular-nums">{shown.toLocaleString("en-US")}</p>
+      <p className="-mt-1 font-mono text-[11px] text-muted">tokens/s · {math > mem ? "compute-bound" : "memory-bound"}</p>
+      {bar("read 16 GB of weights", mem, mem >= math)}
+      {bar(`math for ${b} ${b === 1 ? "chat" : "chats"}`, math, math > mem)}
+      <label className="flex w-full items-center gap-2 font-mono text-[11px] text-muted">
+        batch
+        <input type="range" min={0} max={9} step={1} value={k} onChange={(e) => setK(+e.target.value)} className="h-6 flex-1 accent-[var(--accent)]" aria-label="batch size" aria-valuetext={`${b}`} />
+        <span className="w-8 text-ink">{b}</span>
+      </label>
+      <p className="font-mono text-[11px] text-muted">8B model on an H100, weights only</p>
     </div>
   );
 }

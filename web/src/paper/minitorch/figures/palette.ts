@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { Near } from "./Lazy";
 
 // The chart colours, read from paper.css (--c-*) so the stylesheet stays their one source. Recharts writes colours into
 // SVG attributes; CSS variables there work in Chromium but are not checked in Safari or Firefox, so the charts get the
@@ -16,12 +17,15 @@ function read(): Palette {
 /** The theme's chart colours; null on the server and in the first render, which draw no chart yet. */
 export function usePalette(): Palette | null {
   const [palette, setPalette] = useState<Palette | null>(null);
+  // Every chart waits for its palette, so a figure that is not near the screen yet stays undrawn.
+  const near = useContext(Near);
   useEffect(() => {
+    if (!near) return;
     const update = () => setPalette(read());
     update();
     const watch = new MutationObserver(update);
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-accent"] });
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => watch.disconnect();
-  }, []);
+  }, [near]);
   return palette;
 }

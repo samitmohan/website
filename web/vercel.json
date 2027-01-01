@@ -39,13 +39,13 @@
     },
     {
       "source": "/fun",
-      "destination": "https://samitmohan.github.io/blog/",
-      "permanent": true
+      "destination": "https://samitmohan.github.io/",
+      "permanent": false
     },
     {
-      "source": "/interviews/:path+",
-      "destination": "/interviews",
-      "permanent": true
+      "source": "/projects",
+      "destination": "/about",
+      "permanent": false
     },
     {
       "source": "/lab",
@@ -134,6 +134,24 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/katex/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/paper/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
         }
       ]
     }

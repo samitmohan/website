@@ -1,11 +1,12 @@
 // Mobile audit: every sitemap route at phone widths. Reports horizontal overflow,
-// tap targets under 24px, text under 10px, and content clipped by the viewport edge.
-// Usage: node scripts/mobile.mjs <base url> [shots dir]
+// tap targets under 24px, text under 10px, content clipped by the viewport edge, and fixed controls that cover
+// post text or the footer's controls.
+// Usage: node scripts/mobile.mjs <base url> [shots dir] [route ...]   ("" for no shots; routes default to the sitemap)
 import { chromium } from "playwright";
 
 const base = process.argv[2] ?? "http://localhost:3211";
 const shots = process.argv[3];
-const routes = [...(await (await fetch(base + "/sitemap.xml")).text()).matchAll(/<loc>https?:\/\/[^/<]+(\/[^<]*)?<\/loc>/g)].map((m) => m[1] || "/");
+const routes = process.argv.length > 4 ? process.argv.slice(4) : [...(await (await fetch(base + "/sitemap.xml")).text()).matchAll(/<loc>https?:\/\/[^/<]+(\/[^<]*)?<\/loc>/g)].map((m) => m[1] || "/");
 const browser = await chromium.launch();
 let bad = 0;
 for (const width of [360, 390]) {
@@ -52,13 +53,50 @@ for (const width of [360, 390]) {
       const uniq = (a) => [...new Set(a)];
       return { overflow: out.overflow, small: uniq(out.small), tiny: uniq(out.tiny), clipped: uniq(out.clipped) };
     });
-    const issues = r.overflow > 0 || r.small.length || r.tiny.length || r.clipped.length;
+    // A fixed control must never sit on post text or a footer control: at the top, after
+    // reading down and scrolling back up, and at the end of the page after a small scroll back up.
+    r.covered = [];
+    for (const at of ["top", "middle", "end"]) {
+      await page.evaluate(async (at) => {
+        const go = (y) => scrollTo({ top: Math.max(0, y), behavior: "instant" });
+        const max = document.documentElement.scrollHeight - innerHeight;
+        go({ top: 400, middle: max / 2, end: max }[at]);
+        await new Promise((r) => setTimeout(r, 80));
+        go({ top: 0, middle: max / 2 - 200, end: max - 40 }[at]);
+      }, at);
+      await page.waitForTimeout(450);
+      r.covered.push(...(await page.evaluate((at) => {
+        const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        const label = (el) => (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 30);
+        const fixed = (el) => { for (let p = el; p; p = p.parentElement) if (getComputedStyle(p).position === "fixed") return true; return false; };
+        const out = [];
+        for (const c of document.querySelectorAll("a, button")) {
+          // The main nav comes back over the page top on scroll up by design; an open dialog covers the page on purpose.
+          if (c.closest("nav[aria-label=Main], [role=dialog]") || !fixed(c)) continue;
+          const R = c.getBoundingClientRect();
+          if (+getComputedStyle(c).opacity < 0.05 || !R.width || R.bottom <= 0 || R.top >= innerHeight) continue;
+          for (const t of document.querySelectorAll("footer a, footer button")) if (hit(t.getBoundingClientRect(), R)) out.push(`${at}: ${label(c)} on ${label(t)}`);
+          for (const p of document.querySelectorAll(".prose")) {
+            const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+            for (let n = w.nextNode(); n; n = w.nextNode()) {
+              if (!n.textContent.trim() || !hit(n.parentElement.getBoundingClientRect(), R)) continue;
+              const range = document.createRange();
+              range.selectNodeContents(n);
+              if ([...range.getClientRects()].some((b) => hit(b, R))) out.push(`${at}: ${label(c)} on "${n.textContent.trim().slice(0, 30)}"`);
+            }
+          }
+        }
+        return out;
+      }, at)));
+    }
+    const issues = r.overflow > 0 || r.small.length || r.tiny.length || r.clipped.length || r.covered.length;
     if (issues) {
       bad++;
       console.log(`${width} ${route}  overflow=${r.overflow}`);
       if (r.small.length) console.log("  small targets:", r.small.slice(0, 12).join(" | "), r.small.length > 12 ? `(+${r.small.length - 12})` : "");
       if (r.tiny.length) console.log("  tiny text:", r.tiny.slice(0, 8).join(" | "), r.tiny.length > 8 ? `(+${r.tiny.length - 8})` : "");
       if (r.clipped.length) console.log("  clipped:", r.clipped.slice(0, 8).join(" | "), r.clipped.length > 8 ? `(+${r.clipped.length - 8})` : "");
+      if (r.covered.length) console.log("  covered by a fixed control:", r.covered.slice(0, 6).join(" | "), r.covered.length > 6 ? `(+${r.covered.length - 6})` : "");
     }
     if (shots && width === 390 && !route.startsWith("/blog/")) await page.screenshot({ path: `${shots}/m390${route.replace(/\//g, "_") || "_"}.png`, fullPage: true });
   }

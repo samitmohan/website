@@ -2,20 +2,29 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PostShell, postMetadata } from "@/components/PostShell";
 import { RunScripts } from "@/components/RunScripts";
+import { PostToy } from "@/components/toys/PostToy";
+import { POST_TOY_NAMES, type PostToyName } from "@/components/toys/names";
+import { SITE_NAME } from "@/content/site";
 import { getAllSlugs, getPost } from "@/lib/blog";
 import { deferScripts } from "@/lib/defer-scripts";
 import { markdownToHtml, type Heading } from "@/lib/markdown";
 
 export const dynamicParams = false;
 
+// A line `> **Toy key:** caption` draws the home page's toy of that name inside the post, the way the minitorch
+// post draws its figures. Posts without one render as a single block, as before.
+const TOY = /^> \*\*Toy ([a-z0-9-]+):\*\* (.*)$/gm;
+
 export function generateStaticParams() {
-  // /blog/minitorch is a paper written in React, with its own route (src/app/blog/minitorch).
+  // /blog/minitorch draws live figures and has its own route (src/app/blog/minitorch).
   return getAllSlugs().filter((slug) => slug !== "minitorch").map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const post = getPost((await params).slug);
-  return post ? postMetadata(post) : {};
+  if (!post) return {};
+  const m = postMetadata(post);
+  return { ...m, openGraph: { ...m.openGraph, siteName: SITE_NAME, url: `/blog/${post.slug}` } };
 }
 
 /** Drops a hand-written "## index" / "## table of contents" section; the rail and contents box replace it. */
@@ -34,10 +43,25 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   if (!post) notFound();
 
   const headings: Heading[] = [];
-  const html = deferScripts(await markdownToHtml(withoutOwnIndex(post.content), post.math, headings));
+  const parts = withoutOwnIndex(post.content).split(TOY); // markdown, key, caption, markdown, ...
+  const body: React.ReactNode[] = [];
+  for (let i = 0; i < parts.length; i += 3) {
+    const html = deferScripts(await markdownToHtml(parts[i], post.math, headings));
+    body.push(<RunScripts key={i} html={html} className={i === 0 ? "prose mt-10" : "prose"} />);
+    if (i + 1 >= parts.length) break;
+    const key = parts[i + 1];
+    if (!POST_TOY_NAMES.includes(key as PostToyName)) throw new Error(`${slug}: no toy "${key}"`);
+    const caption = (await markdownToHtml(parts[i + 2], false)).trim().replace(/^<p>|<\/p>$/g, "");
+    body.push(
+      <figure key={`toy-${i}`} className="my-10 flex flex-col items-center rounded-[var(--radius)] bg-surface px-4 py-6">
+        <PostToy name={key as PostToyName} />
+        <figcaption className="caption mt-3 max-w-[46ch] text-center" dangerouslySetInnerHTML={{ __html: caption }} />
+      </figure>,
+    );
+  }
   return (
     <PostShell post={post} toc={headings}>
-      <RunScripts html={html} className="prose mt-10" />
+      {body}
     </PostShell>
   );
 }

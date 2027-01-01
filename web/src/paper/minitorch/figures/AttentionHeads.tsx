@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { AttentionPatterns } from "../api";
+import { Near } from "./Lazy";
 import { usePalette } from "./palette";
 
-/** minitorch's export stores each head's causal rows in thousandths (the server rounds to 3 decimals); this restores
+/** stackgrad's export stores each head's causal rows in thousandths (the server rounds to 3 decimals); this restores
  * the square matrices the figure draws, with the masked weights above the diagonal at 0. */
 const expand = (p: AttentionPatterns): AttentionPatterns => ({
   tokens: p.tokens,
@@ -40,15 +41,16 @@ function Thumb({ m, shade, selected, onPick, label }: { m: number[][]; shade: Sh
 }
 
 /** Every attention head of the story model on recorded sentences: rows are layers, columns are heads. The patterns
- * come from minitorch's /api/attention, fetched when the figure mounts. */
+ * come from stackgrad's /api/attention, fetched when the figure nears the screen. */
 export function AttentionHeads({ src }: { src: string }) {
   const [texts, setTexts] = useState<AttentionPatterns[] | null>(null);
   const [which, setWhich] = useState(0);
   const [pick, setPick] = useState<[number, number]>([2, 10]);  // layer 3, head 11: the post describes it
   const [error, setError] = useState<string | null>(null);
+  const near = useContext(Near);
   useEffect(() => {
-    fetch(src).then((r) => r.json()).then((d: AttentionPatterns[]) => setTexts(d.map(expand)), (e) => setError(String(e)));
-  }, [src]);
+    if (near) fetch(src).then((r) => r.json()).then((d: AttentionPatterns[]) => setTexts(d.map(expand)), (e) => setError(String(e)));
+  }, [src, near]);
   const data = texts?.[which] ?? null;
   const c = usePalette();
   const shade = useMemo(() => (c ? shader(c.bg, c.fwd) : null), [c]);

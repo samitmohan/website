@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Replays } from "../api";
 
-/** Texts recorded from minitorch's /api/bpe: the tokens, and each pre-token's merges from bytes up. */
+/** Texts recorded from stackgrad's /api/bpe: the tokens, and each pre-token's merges from bytes up. */
 export function BpeTrace({ presets }: { presets: Replays["bpe"] }) {
   const [pick, setPick] = useState(0);
   const [picked, setPicked] = useState(Math.min(3, presets[0].trace.length - 1));

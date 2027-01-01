@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Replays } from "../api";
 import { useTimers } from "./useTimers";
 
-/** Retrieval, recorded from minitorch's /api/rag: the question is embedded, the three nearest paragraphs come back, and
+/** Retrieval, recorded from stackgrad's /api/rag: the question is embedded, the three nearest paragraphs come back, and
  * the model answers from them. The replay keeps each stage's measured time. */
 export function RagDemo({ presets }: { presets: Replays["rag"] }) {
   const [pick, setPick] = useState(0);

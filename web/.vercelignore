@@ -3,3 +3,5 @@
 node_modules
 .next
 out
+# Review screenshots from scripts/smoke.mjs (130+ MB); nothing in the build reads them.
+shots

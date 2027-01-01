@@ -1,6 +1,5 @@
-/* The minitorch paper (src/paper/minitorch) inside the site's .prose. The site sets the type, colours, links, lists,
-   code and tables, and its dark theme; this sheet adds only what a paper has and a post does not: the abstract,
-   numbered sections, numbered figures and tables, the replayed figures, references. Everything sits on the site's
+/* The stackgrad post (/blog/minitorch) inside the site's .prose. The site sets the type, colours, links, lists,
+   code and tables, and its dark theme; this sheet adds only the post's figures. Everything sits on the site's
    tokens. The --c-* colours are the charts' data colours, read by figures/palette.ts, checked with the dataviz
    validator against the page in each theme. */
 
@@ -9,7 +8,7 @@
   --c-muted: var(--muted);
   --c-rule: var(--hairline);
   --c-bg: var(--bg);
-  --c-fwd: #2456b8;   /* forward values, minitorch */
+  --c-fwd: #2456b8;   /* forward values, stackgrad */
   --c-grad: #a3266f;  /* gradients, the reference */
   --c-gray: #b9c0c7;  /* earlier attempts */
   --c-cpu: #2a78d6;
@@ -36,33 +35,27 @@
   --c-ok: #5cc287; --c-bad: #ff6b5e;
 }
 
-/* rhythm: the .prose rule spaces its own children; the paper's blocks sit one level down. Zero specificity, so the
-   site's heading margins still win. */
-:where(.paper, .paper section) > * + * { margin-top: 1.15em; }
+/* rhythm: the .prose rule spaces its own children; the post's blocks sit one or two levels down. Zero specificity, so
+   the site's heading margins still win. */
+:where(.paper, .paper .md) > * + * { margin-top: 1.15em; }
 
-.paper h2 span { color: var(--muted); font-weight: 400; margin-right: 0.45em; font-variant-numeric: tabular-nums; }
 .paper .muted { color: var(--muted); }
 .paper .error { color: var(--c-bad); }
 .paper .code { font-family: var(--font-mono); font-size: 13px; }
-.paper .eq { overflow-x: auto; overflow-y: hidden; margin-block: 1em; }
+/* inline maths never breaks inside itself: "W + ΔW" split over two lines on a phone */
+.paper :not(.katex-display) > .katex { white-space: nowrap; }
+.paper .tldr { background: var(--surface); border-radius: var(--radius); padding: 16px 20px; }
+.paper .tldr > * + * { margin-top: 0.6em; }
 /* inline code never breaks inside itself (c = a @ b stays on one line); on a phone it is set a little smaller, so the
    longest, a 39-character results path, still fits a 360px column (paper.mjs checks no element is wider than the screen) */
 .paper :not(pre) > code { white-space: nowrap; }
-@media (max-width: 400px) { .paper :not(pre, figcaption) > code { font-size: 0.78em; } }  /* captions keep 0.84em: 11px is the floor */
-.paper a.cite { text-decoration: none; color: var(--accent); font-family: var(--font-sans); font-size: 0.8em; }
+@media (max-width: 400px) { .paper :not(pre, figcaption, td, th) > code { font-size: 0.78em; } }  /* captions and tables keep theirs: 11px is the floor */
 
-/* abstract and asides: the site's surface box */
-.paper .tldr, .paper .aside { display: block; background: var(--surface); border-radius: var(--radius); padding: 16px 20px; }
-.paper :where(.tldr, .aside) > * + * { margin-top: 0.8em; }
-.paper .aside > b { display: block; font-family: var(--font-sans); font-size: 15px; color: var(--ink); }
-.paper .aside ul { padding-left: 1.2em; }
-.paper .pending { color: var(--muted); border-left: 2px solid var(--hairline); padding-left: 12px; }
 
-/* figures and tables: numbered, captioned, and set in the sans like every small thing in a post */
+/* figures: captioned, and set in the sans like every small thing in a post */
 .paper figure { margin-block: 2em; font-family: var(--font-sans); font-size: 15px; line-height: 1.5; }
 .paper figure figcaption { font-size: 14px; color: var(--body); text-wrap: balance; max-width: 34em; margin-inline: auto; }
 .paper figure figcaption b { color: var(--ink); font-weight: 600; }
-.paper figure figcaption.above { margin: 0 0 0.6em; }
 .paper td.num, .paper th.num { text-align: right; white-space: nowrap; }
 .paper td small { display: block; font-size: 12px; color: var(--muted); }
 .paper details { margin-top: 8px; }
@@ -102,8 +95,6 @@
 .paper .legend .v { color: var(--c-fwd); }
 .paper .legend .g { color: var(--c-grad); }
 .paper .hero-chart { height: 380px; }
-.paper .bibtex { position: relative; }
-.paper .bibtex button { position: absolute; top: 8px; right: 8px; }
 
 /* figure 2: the autograd graph */
 .paper .dag { height: 320px; background: var(--surface); border-radius: var(--radius); }
@@ -164,22 +155,9 @@
 .paper .bars .track { height: 16px; }
 .paper .bars .track span { display: block; height: 100%; border-radius: 0 4px 4px 0; }
 
-/* sample story, glossary, references */
-.paper .sample { border-left: 2px solid var(--c-grad); padding-left: 16px; }
-.paper .sample small { color: var(--muted); font-family: var(--font-sans); font-size: 13px; }
-.paper .sample p { white-space: pre-wrap; }
-.paper .glossary { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
-.paper .glossary > div { display: contents; }
-.paper .glossary dt { font-weight: 600; color: var(--ink); }
-.paper .glossary dd { margin: 0; }
-.paper .refs { padding-left: 1.6em; font-family: var(--font-sans); font-size: 14px; line-height: 1.5; }
-.paper .refs li { margin-bottom: 6px; scroll-margin-top: 96px; }
-.paper .refs li:target { background: var(--accent-soft); }
 
 @media (max-width: 640px) {
   .paper .teaser { grid-template-columns: 1fr; }
-  .paper .glossary { grid-template-columns: 1fr; }
-  .paper .glossary dd { margin-bottom: 8px; }
   .paper .bars li { grid-template-columns: minmax(0, 1fr) auto; }
   .paper .bars li > span:first-child { grid-column: 1 / -1; }
   .paper .image-pair { grid-template-columns: 1fr; }
